@@ -102,8 +102,8 @@ services (the admins' phone alerts). It reaches them only through its own tinypr
 ([`egress.conf`](egress.conf)): CONNECT only, to ports 443 and 587, default-deny, to the hosts in
 [`egress-allow`](egress-allow). The units set `HTTPS_PROXY=http://127.0.0.1:8898`; .NET's
 `HttpClient` (Web Push) follows it by itself, and the SMTP client takes the same proxy through
-`SmtpProxy` (`Email/Mail.cs`). The proxy is confined by the guard too (DNS on Tailscale's resolver and
-ports 443/587 to public addresses only) and logs every tunnel as `CONNECT host:port` to syslog.
+`SmtpProxy` (`Email/Mail.cs`). The proxy is confined by the guard too (DNS on Tailscale's resolver or the public resolvers
+8.8.8.8, 8.8.4.4 and 1.1.1.1, and ports 443/587 to public addresses only) and logs every tunnel as `CONNECT host:port` to syslog.
 
 **A new host is a manual install**, like the units: add one `^host\.name:port$` line to
 `egress-allow` in the same PR as the feature, then on the Pi
