@@ -85,8 +85,9 @@ There is no public sign-up; `/auth/register` answers 404. Admins come from:
   ```
 
   An address that already has an account gets the new password (and the Admin role). On the
-  Plesk server: `speranta-admin <env> add …` (deploy/plesk/README.md). Passwords can be changed
-  afterwards in admin → Contul meu.
+  Plesk server: `speranta-admin <env> add …` (deploy/plesk/README.md), which hands the request to
+  the running API through a folder (`AdminRequests:Path`; .NET can't start in that server's
+  chrooted shell). Passwords can be changed afterwards in admin → Contul meu.
 - **An invitation from the admin** (`POST /admin/admins/invites`): the person gets a link valid
   for 7 days, opens it in the web client (`/admin/invitatie?token=…`) and chooses a password.
   Only the token's SHA-256 is stored.

@@ -35,6 +35,10 @@ builder.Services.AddOptions<DatabaseOptions>().Bind(builder.Configuration.GetSec
 // A daily consistent copy of the SQLite file (Setup/DatabaseBackups.cs).
 builder.Services.AddHostedService<DatabaseBackupService>();
 
+// Admin accounts from the server, through the running API (Setup/AdminRequests.cs).
+builder.Services.AddOptions<AdminRequestsOptions>().Bind(builder.Configuration.GetSection(AdminRequestsOptions.SectionName));
+builder.Services.AddHostedService<AdminRequestService>();
+
 // Mail is queued in the database and sent by a background service, so a visitor
 // never waits on Gmail, and a refused or broken mailbox delays notifications
 // instead of losing them: they are retried until they go through.

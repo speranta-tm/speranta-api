@@ -229,6 +229,28 @@ public sealed partial class AdminAccessTests(AppFixture fixture) : AppTest(fixtu
         Assert.Null(App.Db(db => db.Users.FirstOrDefault(u => u.Email == "x@speranta.test")));
     }
 
+    [Fact]
+    public async Task An_admin_request_file_adds_the_admin_and_leaves_no_password_on_disk()
+    {
+        var dir = Path.Combine(App.StoragePath, "admin-requests");
+        Directory.CreateDirectory(dir);
+        var service = new AdminRequestService(App.Services,
+            Microsoft.Extensions.Options.Options.Create(new AdminRequestsOptions { Path = dir }),
+            NullLogger<AdminRequestService>.Instance);
+
+        var request = Path.Combine(dir, "r1.req");
+        await File.WriteAllLinesAsync(request, ["add", "marc@speranta.test", "Marc", "10lei"]);
+        await service.HandleAsync(request);
+
+        Assert.False(File.Exists(request));
+        var answer = await File.ReadAllTextAsync(Path.Combine(dir, "r1.out"));
+        Assert.StartsWith("exit=0", answer);
+        Assert.Contains("is now an admin", answer);
+        Assert.DoesNotContain("10lei", answer);
+        Assert.Equal(HttpStatusCode.OK, (await App.CreateClient().PostAsJsonAsync("/auth/login",
+            new { email = "marc@speranta.test", password = "10lei" })).StatusCode);
+    }
+
     private async Task<(int Code, string Output)> AdminCommandAsync(string? stdin, params string[] args)
     {
         var output = new StringWriter();

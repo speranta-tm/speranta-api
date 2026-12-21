@@ -54,7 +54,8 @@ echo
 # in through the launcher at once.
 mkdir -p "$home/speranta-api/bin"
 cp "$app/deploy/speranta-admin" "$home/speranta-api/bin/speranta-admin"
-printf 'smoke-pass\n' | HOME="$home" bash "$home/speranta-api/bin/speranta-admin" stage add smoke@speranta.test "Smoke"
+export SPERANTA_ADMIN_WAKE_URL=http://127.0.0.1:3199/health
+printf 'smoke-pass\n' | HOME="$home" bash "$home/speranta-api/bin/speranta-admin" stage add smoke@speranta.test Smoke Test
 HOME="$home" bash "$home/speranta-api/bin/speranta-admin" stage list | grep -q '^smoke@speranta.test' \
   || { echo "::error::admins list doesn't show the added admin"; exit 1; }
 curl -fsS -m 10 -o /dev/null -H 'Content-Type: application/json' \
