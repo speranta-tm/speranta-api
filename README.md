@@ -74,11 +74,13 @@ IP (10 per 10 minutes by default). There is no CAPTCHA.
 
 There is no public sign-up; `/auth/register` answers 404. Admins come from two places:
 
-- **The server's configuration** (`Bootstrap:Admins`), for the operators' own accounts. At each
-  start, every listed account that doesn't exist is created with its configured password and the
-  Admin role; one that exists just keeps (or gets back) the role, and its password is never touched,
-  so it can be changed afterwards. Nothing is emailed. Only someone with access to the server can
-  add an entry; there is no endpoint for it.
+- **The server's configuration** (`Bootstrap:Admins`), for any account we make ourselves without
+  an invitation: ours, or anyone's. At each start, every listed account that doesn't exist is
+  created with its configured password and the Admin role; one that exists just keeps (or gets
+  back) the role, and its password is never touched, so it can be changed afterwards (admin →
+  Contul meu). Nothing is emailed. Only someone with access to the server can add an entry; there
+  is no endpoint for it. (Writing the account into the database by hand doesn't work: passwords
+  are stored hashed by ASP.NET Identity.)
 - **An invitation from the admin** (`POST /admin/admins/invites`), for everyone else: the person
   gets a link valid for 7 days, opens it in the web client (`/admin/invitatie?token=…`) and
   chooses a password. Only the token's SHA-256 is stored.
