@@ -185,6 +185,8 @@ public sealed record AdminsDto(IReadOnlyList<AdminUserDto> Admins, IReadOnlyList
 
 public sealed record CreateInviteRequest(string? Email, string? DisplayName);
 
+public sealed record CreateAdminRequest(string? Email, string? DisplayName, string? Password);
+
 public sealed record InviteInfo(string Email, string? DisplayName, string? InvitedBy);
 
 public sealed record AcceptInviteRequest(string? Password, string? DisplayName);
