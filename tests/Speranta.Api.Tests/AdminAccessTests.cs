@@ -62,70 +62,6 @@ public sealed partial class AdminAccessTests(AppFixture fixture) : AppTest(fixtu
     }
 
     [Fact]
-    public async Task An_admin_can_make_someone_an_admin_with_a_password_they_choose()
-    {
-        var anon = App.CreateClient();
-        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync("/admin/admins",
-            new { email = "x@speranta.test", password = "1234" })).StatusCode);
-
-        var marc = await App.AdminClientAsync();
-        var created = await marc.PostAsJsonAsync("/admin/admins",
-            new { email = "pastor@speranta.test", displayName = "Pastorul", password = "temp1234" });
-        created.EnsureSuccessStatusCode();
-
-        var list = await created.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Contains(list.GetProperty("admins").EnumerateArray(),
-            a => a.GetProperty("email").GetString() == "pastor@speranta.test");
-
-        // Nothing is emailed: the admin hands the password over.
-        Assert.Empty(App.Outbox());
-
-        var login = await anon.PostAsJsonAsync("/auth/login", new { email = "pastor@speranta.test", password = "temp1234" });
-        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        var token = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
-        anon.DefaultRequestHeaders.Authorization = new("Bearer", token);
-        var me = await anon.GetFromJsonAsync<JsonElement>("/admin/me");
-        Assert.Equal("Pastorul", me.GetProperty("displayName").GetString());
-    }
-
-    [Fact]
-    public async Task Making_an_admin_needs_a_valid_password_and_someone_not_already_admin()
-    {
-        var marc = await App.AdminClientAsync();
-
-        var none = await marc.PostAsJsonAsync("/admin/admins", new { email = "a@speranta.test" });
-        Assert.Equal(HttpStatusCode.BadRequest, none.StatusCode);
-        Assert.Contains("Alegeți o parolă", await none.Content.ReadAsStringAsync());
-
-        var tooShort = await marc.PostAsJsonAsync("/admin/admins", new { email = "a@speranta.test", password = "abc" });
-        Assert.Equal(HttpStatusCode.BadRequest, tooShort.StatusCode);
-        Assert.Contains("cel puțin 4 caractere", await tooShort.Content.ReadAsStringAsync());
-
-        var twice = await marc.PostAsJsonAsync("/admin/admins", new { email = "admin@speranta.test", password = "1234" });
-        Assert.Equal(HttpStatusCode.BadRequest, twice.StatusCode);
-        Assert.Contains("deja administrator", await twice.Content.ReadAsStringAsync());
-
-        var admins = await marc.GetFromJsonAsync<JsonElement>("/admin/admins");
-        Assert.Single(admins.GetProperty("admins").EnumerateArray());
-    }
-
-    [Fact]
-    public async Task Making_an_admin_withdraws_their_open_invitation()
-    {
-        var marc = await App.AdminClientAsync();
-        (await marc.PostAsJsonAsync("/admin/admins/invites", new { email = "both@speranta.test" }))
-            .EnsureSuccessStatusCode();
-        var token = TokenFrom(Assert.Single(App.Outbox()).HtmlBody);
-
-        (await marc.PostAsJsonAsync("/admin/admins", new { email = "both@speranta.test", password = "1234" }))
-            .EnsureSuccessStatusCode();
-
-        var admins = await marc.GetFromJsonAsync<JsonElement>("/admin/admins");
-        Assert.Empty(admins.GetProperty("invites").EnumerateArray());
-        Assert.Equal(HttpStatusCode.NotFound, (await App.CreateClient().GetAsync($"/invites/{token}")).StatusCode);
-    }
-
-    [Fact]
     public async Task Four_characters_of_any_kind_are_a_valid_password()
     {
         var marc = await App.AdminClientAsync();
@@ -200,17 +136,68 @@ public sealed partial class AdminAccessTests(AppFixture fixture) : AppTest(fixtu
     }
 
     [Fact]
-    public async Task Bootstrap_invites_an_address_with_no_account_once()
+    public async Task Bootstrap_creates_a_listed_admin_with_its_password_and_emails_nothing()
     {
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bootstrap:AdminEmails:0"] = "first@speranta.test" })
-            .Build();
+        var config = Bootstrap(("marc@speranta.test", "10lei", "Marc"));
 
         await StartupTasks.RunAsync(App.Services, config, NullLogger.Instance);
         await StartupTasks.RunAsync(App.Services, config, NullLogger.Instance);
 
-        var mail = Assert.Single(App.Outbox());
-        Assert.Equal("first@speranta.test", mail.To);
+        Assert.Empty(App.Outbox());
+        var login = await App.CreateClient().PostAsJsonAsync("/auth/login", new { email = "marc@speranta.test", password = "10lei" });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        var marc = await App.AdminClientAsync();
+        var admins = await marc.GetFromJsonAsync<JsonElement>("/admin/admins");
+        Assert.Contains(admins.GetProperty("admins").EnumerateArray(),
+            a => a.GetProperty("email").GetString() == "marc@speranta.test" && a.GetProperty("displayName").GetString() == "Marc");
+    }
+
+    [Fact]
+    public async Task Bootstrap_never_changes_an_existing_password()
+    {
+        await StartupTasks.RunAsync(App.Services, Bootstrap(("marc@speranta.test", "10lei", null)), NullLogger.Instance);
+        await StartupTasks.RunAsync(App.Services, Bootstrap(("marc@speranta.test", "altceva", null)), NullLogger.Instance);
+
+        var anon = App.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/auth/login",
+            new { email = "marc@speranta.test", password = "10lei" })).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/auth/login",
+            new { email = "marc@speranta.test", password = "altceva" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Bootstrap_without_a_password_creates_nothing_and_sends_nothing()
+    {
+        await StartupTasks.RunAsync(App.Services, Bootstrap(("nobody@speranta.test", null, null)), NullLogger.Instance);
+
+        Assert.Empty(App.Outbox());
+        Assert.Null(App.Db(db => db.Users.FirstOrDefault(u => u.Email == "nobody@speranta.test")));
+    }
+
+    [Fact]
+    public async Task Bootstrap_withdraws_an_open_invitation_for_the_account_it_creates()
+    {
+        var admin = await App.AdminClientAsync();
+        (await admin.PostAsJsonAsync("/admin/admins/invites", new { email = "marc@speranta.test" })).EnsureSuccessStatusCode();
+        var token = TokenFrom(Assert.Single(App.Outbox()).HtmlBody);
+
+        await StartupTasks.RunAsync(App.Services, Bootstrap(("marc@speranta.test", "10lei", null)), NullLogger.Instance);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await App.CreateClient().GetAsync($"/invites/{token}")).StatusCode);
+    }
+
+    private static IConfiguration Bootstrap(params (string Email, string? Password, string? Name)[] admins)
+    {
+        var values = new Dictionary<string, string?>();
+        for (var i = 0; i < admins.Length; i++)
+        {
+            values[$"Bootstrap:Admins:{i}:Email"] = admins[i].Email;
+            values[$"Bootstrap:Admins:{i}:Password"] = admins[i].Password;
+            values[$"Bootstrap:Admins:{i}:DisplayName"] = admins[i].Name;
+        }
+
+        return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
     }
 
     private static string TokenFrom(string html) => Token().Match(html).Groups[1].Value;
