@@ -72,25 +72,26 @@ IP (10 per 10 minutes by default). There is no CAPTCHA.
 
 ## Admin accounts
 
-There is no public sign-up; `/auth/register` answers 404. Admins come from two places:
+There is no public sign-up; `/auth/register` answers 404. Admins come from:
 
-- **The server's configuration** (`Bootstrap:Admins`), for any account we make ourselves without
-  an invitation: ours, or anyone's. At each start, every listed account that doesn't exist is
-  created with its configured password and the Admin role; one that exists just keeps (or gets
-  back) the role, and its password is never touched, so it can be changed afterwards (admin →
-  Contul meu). Nothing is emailed. Only someone with access to the server can add an entry; there
-  is no endpoint for it. (Writing the account into the database by hand doesn't work: passwords
-  are stored hashed by ASP.NET Identity.)
-- **An invitation from the admin** (`POST /admin/admins/invites`), for everyone else: the person
-  gets a link valid for 7 days, opens it in the web client (`/admin/invitatie?token=…`) and
-  chooses a password. Only the token's SHA-256 is stored.
+- **The `admins` command, on the server**, for any account we make ourselves (ours, or anyone's)
+  without an invitation. It writes the account straight into the live database and takes effect
+  at once; the API keeps running. Nothing is emailed, and there is no HTTP endpoint for it: only
+  someone with access to the server can run it.
 
-```bash
-Bootstrap__Admins__0__Email=you@example.com Bootstrap__Admins__0__Password=parola \
-  dotnet run --project src/Speranta.Api
-```
+  ```bash
+  echo 'parola' | dotnet run --project src/Speranta.Api -- admins add marc@example.com Marc
+  dotnet run --project src/Speranta.Api -- admins list
+  ```
 
-The password only matters the first time: once the account exists, the line can go.
+  An address that already has an account gets the new password (and the Admin role). On the
+  Plesk server: `speranta-admin <env> add …` (deploy/plesk/README.md). Passwords can be changed
+  afterwards in admin → Contul meu.
+- **An invitation from the admin** (`POST /admin/admins/invites`): the person gets a link valid
+  for 7 days, opens it in the web client (`/admin/invitatie?token=…`) and chooses a password.
+  Only the token's SHA-256 is stored.
+- **`Bootstrap:Admins`** in the configuration, for a fresh install: at each start, a listed
+  account that doesn't exist is created with its `Password`; an existing one keeps its password.
 
 Sign-in is ASP.NET Identity's bearer tokens under `/auth` (`login`, `refresh`,
 `forgotPassword`, `resetPassword`). Passwords need 4 characters and nothing else.

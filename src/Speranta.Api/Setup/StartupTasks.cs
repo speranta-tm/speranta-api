@@ -84,18 +84,14 @@ public static class StartupTasks
             }
 
             var displayName = string.IsNullOrWhiteSpace(entry.DisplayName) ? null : entry.DisplayName.Trim();
-            var (_, failed) = await AdminAccounts.MakeAdminAsync(users, email, displayName, entry.Password, now);
-            if (failed is not null)
+            var (_, errors) = await AdminAccounts.MakeAdminAsync(users, email, displayName, entry.Password, now);
+            if (errors.Count > 0)
             {
-                logger.LogError("Bootstrap admin {Email} could not be created: the password was refused.", email);
+                logger.LogError("Bootstrap admin {Email} could not be created: {Errors}", email, string.Join(" ", errors));
                 continue;
             }
 
-            // An invitation still open for the address has nothing left to do.
-            var upper = email.ToUpperInvariant();
-            await db.AdminInvites
-                .Where(i => i.Email.ToUpper() == upper && i.AcceptedAt == null && i.ExpiresAt > now)
-                .ExecuteUpdateAsync(i => i.SetProperty(x => x.ExpiresAt, now));
+            await AdminAccounts.WithdrawInvitesAsync(db, email, now);
 
             logger.LogInformation("Created the admin account {Email} from Bootstrap:Admins.", email);
         }

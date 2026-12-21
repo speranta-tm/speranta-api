@@ -35,6 +35,12 @@ previous="$(cat "$base/current" 2>/dev/null || true)"
 # The launcher ships with each release. Passenger reloads it on tmp/restart.txt.
 cp "$release/deploy/app.js" "$app_root/app.js.new"
 mv "$app_root/app.js.new" "$app_root/app.js"
+
+# So does the admin-accounts command.
+mkdir -p "$home/speranta-api/bin"
+cp "$release/deploy/speranta-admin" "$home/speranta-api/bin/speranta-admin.new"
+chmod 700 "$home/speranta-api/bin/speranta-admin.new"
+mv "$home/speranta-api/bin/speranta-admin.new" "$home/speranta-api/bin/speranta-admin"
 printf '%s\n' "$env_name" > "$app_root/speranta-env"
 
 stop_api() {

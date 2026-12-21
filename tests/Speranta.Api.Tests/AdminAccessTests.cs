@@ -187,6 +187,55 @@ public sealed partial class AdminAccessTests(AppFixture fixture) : AppTest(fixtu
         Assert.Equal(HttpStatusCode.NotFound, (await App.CreateClient().GetAsync($"/invites/{token}")).StatusCode);
     }
 
+    [Fact]
+    public async Task The_admins_command_adds_an_admin_at_once_and_emails_nothing()
+    {
+        var (code, output) = await AdminCommandAsync("10lei", "admins", "add", "marc@speranta.test", "Marc", "G.");
+
+        Assert.Equal(0, code);
+        Assert.Contains("is now an admin", output);
+        Assert.Empty(App.Outbox());
+        Assert.Equal(HttpStatusCode.OK, (await App.CreateClient().PostAsJsonAsync("/auth/login",
+            new { email = "marc@speranta.test", password = "10lei" })).StatusCode);
+
+        var (_, list) = await AdminCommandAsync(null, "admins", "list");
+        Assert.Contains("marc@speranta.test\tMarc G.", list);
+    }
+
+    [Fact]
+    public async Task The_admins_command_sets_a_new_password_for_an_existing_account()
+    {
+        await AdminCommandAsync("10lei", "admins", "add", "marc@speranta.test");
+        var (code, output) = await AdminCommandAsync("altceva", "admins", "add", "marc@speranta.test");
+
+        Assert.Equal(0, code);
+        Assert.Contains("password was changed", output);
+        var anon = App.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/auth/login",
+            new { email = "marc@speranta.test", password = "altceva" })).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await anon.PostAsJsonAsync("/auth/login",
+            new { email = "marc@speranta.test", password = "10lei" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_admins_command_refuses_a_bad_address_or_password()
+    {
+        Assert.Equal(2, (await AdminCommandAsync("10lei", "admins", "add", "not-an-email")).Code);
+        Assert.Equal(2, (await AdminCommandAsync(null, "admins", "add", "x@speranta.test")).Code);
+
+        var (code, output) = await AdminCommandAsync("abc", "admins", "add", "x@speranta.test");
+        Assert.Equal(1, code);
+        Assert.Contains("cel puțin 4 caractere", output);
+        Assert.Null(App.Db(db => db.Users.FirstOrDefault(u => u.Email == "x@speranta.test")));
+    }
+
+    private async Task<(int Code, string Output)> AdminCommandAsync(string? stdin, params string[] args)
+    {
+        var output = new StringWriter();
+        var code = await AdminCommand.RunAsync(App.Services, args, new StringReader(stdin ?? ""), output);
+        return (code, output.ToString());
+    }
+
     private static IConfiguration Bootstrap(params (string Email, string? Password, string? Name)[] admins)
     {
         var values = new Dictionary<string, string?>();

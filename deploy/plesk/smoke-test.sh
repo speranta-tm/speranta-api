@@ -49,4 +49,15 @@ curl -fsS -m 10 http://127.0.0.1:3198/health
 echo
 [ "$(api_pid)" = "$pid" ] || { echo "::error::the second launcher started another API"; exit 1; }
 [ -f "$base/data/speranta.db" ] || { echo "::error::no database at {base}/data"; exit 1; }
+
+# The admins command writes the live database while the API runs: the account it adds can sign
+# in through the launcher at once.
+mkdir -p "$home/speranta-api/bin"
+cp "$app/deploy/speranta-admin" "$home/speranta-api/bin/speranta-admin"
+printf 'smoke-pass\n' | HOME="$home" bash "$home/speranta-api/bin/speranta-admin" stage add smoke@speranta.test "Smoke"
+HOME="$home" bash "$home/speranta-api/bin/speranta-admin" stage list | grep -q '^smoke@speranta.test' \
+  || { echo "::error::admins list doesn't show the added admin"; exit 1; }
+curl -fsS -m 10 -o /dev/null -H 'Content-Type: application/json' \
+  -d '{"email":"smoke@speranta.test","password":"smoke-pass"}' http://127.0.0.1:3199/auth/login \
+  || { echo "::error::the admin added by the command can't sign in"; exit 1; }
 echo "smoke test passed: API pid $pid, database $(du -h "$base/data/speranta.db" | cut -f1)"

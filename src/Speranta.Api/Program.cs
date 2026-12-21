@@ -8,7 +8,9 @@ using Speranta.Api.Storage;
 using Speranta.Infrastructure;
 using Speranta.Infrastructure.Identity;
 
-var builder = WebApplication.CreateBuilder(args);
+// `Speranta.Api admins …` manages admin accounts from the server and exits (Setup/AdminCommand.cs).
+// Its words aren't configuration, so they are kept away from the builder.
+var builder = WebApplication.CreateBuilder(AdminCommand.Matches(args) ? [] : args);
 
 builder.Services.AddSperantaPersistence(builder.Configuration);
 builder.Services.AddSperantaDataProtection(builder.Configuration);
@@ -59,6 +61,13 @@ builder.Services.AddScoped<FileStorage>();
 builder.Services.AddScoped<AdminInvites>();
 
 var app = builder.Build();
+
+if (AdminCommand.Matches(args))
+{
+    // The web host is built but never started: no port, no background services.
+    Environment.ExitCode = await AdminCommand.RunAsync(app.Services, args, Console.In, Console.Out);
+    return;
+}
 
 if (app.Environment.IsDevelopment())
 {

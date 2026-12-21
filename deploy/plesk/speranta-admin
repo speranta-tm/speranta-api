@@ -1,0 +1,28 @@
+#!/bin/bash
+# Admin accounts of the Speranța API, straight in the live database: takes effect at once, no
+# restart, nothing emailed (deploy/plesk/README.md). Runs in the chrooted SSH shell; deploy.sh
+# installs it as ~/speranta-api/bin/speranta-admin.
+#
+#   speranta-admin <prod|stage> add <email> [display name]   the password on stdin (first line)
+#   speranta-admin <prod|stage> list
+#
+# Adding an address that already has an account sets its password and makes it an admin.
+set -euo pipefail
+
+env_name="${1:-}"
+[[ "$env_name" =~ ^(prod|stage)$ ]] || { echo "usage: speranta-admin <prod|stage> add <email> [name] | list" >&2; exit 2; }
+shift
+base="${HOME%/}/speranta-api/$env_name"
+release="$base/releases/$(cat "$base/current")"
+
+# The API's own settings ({base} = this environment's folder, as app.js reads them).
+while IFS= read -r line || [ -n "$line" ]; do
+  [[ -z "$line" || "$line" == \#* || "$line" != *=* ]] && continue
+  key="${line%%=*}"
+  value="${line#*=}"
+  export "$key=${value//\{base\}/$base}"
+done < "$base/api.env"
+
+export ASPNETCORE_ENVIRONMENT=Production DOTNET_CLI_TELEMETRY_OPTOUT=1
+cd "$release"
+exec ./Speranta.Api admins "$@"

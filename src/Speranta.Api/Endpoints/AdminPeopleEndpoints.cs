@@ -208,10 +208,10 @@ public static class AdminPeopleEndpoints
             }
 
             var now = clock.GetUtcNow();
-            var (user, failed) = await AdminAccounts.MakeAdminAsync(users, invite.Email, name, req.Password!, now);
-            if (failed is not null)
+            var (user, errors) = await AdminAccounts.MakeAdminAsync(users, invite.Email, name, req.Password!, now);
+            if (errors.Count > 0)
             {
-                return failed;
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["password"] = [.. errors] });
             }
 
             invite.AcceptedAt = now;
@@ -255,10 +255,10 @@ public static class AdminAccounts
     /// <summary>
     /// Creates the admin account with this password, or, for an account without the role
     /// (removed earlier, or made by hand), sets its password; then grants Admin. Whoever calls
-    /// this has the right to: an invitation proves the inbox, the server's own configuration
-    /// is the operator's. Returns the account, or the validation problem to answer with.
+    /// this has the right to: an invitation proves the inbox; the server's configuration and the
+    /// `admins` command are the operator's. Returns the account and the password's problems, if any.
     /// </summary>
-    public static async Task<(AppUser User, IResult? Failed)> MakeAdminAsync(
+    public static async Task<(AppUser User, IReadOnlyList<string> Errors)> MakeAdminAsync(
         UserManager<AppUser> users, string email, string? displayName, string password, DateTimeOffset now)
     {
         var user = await users.FindByEmailAsync(email);
@@ -285,13 +285,23 @@ public static class AdminAccounts
 
         if (!result.Succeeded)
         {
-            return (user, Results.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["password"] = [.. result.Errors.Select(e => AdminPeopleEndpoints.PasswordMessage(e.Code, e.Description))],
-            }));
+            return (user, [.. result.Errors.Select(e => AdminPeopleEndpoints.PasswordMessage(e.Code, e.Description))]);
         }
 
-        await users.AddToRoleAsync(user, AppRoles.Admin);
-        return (user, null);
+        if (!await users.IsInRoleAsync(user, AppRoles.Admin))
+        {
+            await users.AddToRoleAsync(user, AppRoles.Admin);
+        }
+
+        return (user, []);
+    }
+
+    /// <summary>Ends any invitation still open for the address: it has nothing left to do.</summary>
+    public static Task<int> WithdrawInvitesAsync(SperantaDbContext db, string email, DateTimeOffset now, CancellationToken ct = default)
+    {
+        var upper = email.ToUpperInvariant();
+        return db.AdminInvites
+            .Where(i => i.Email.ToUpper() == upper && i.AcceptedAt == null && i.ExpiresAt > now)
+            .ExecuteUpdateAsync(i => i.SetProperty(x => x.ExpiresAt, now), ct);
     }
 }
