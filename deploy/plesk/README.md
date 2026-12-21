@@ -101,8 +101,9 @@ SSH: port 65432, user `speranta`. The shell is chrooted to the subscription and 
 | See the API's log | `tail -n 100 /speranta-api/prod/run/api.log` |
 | Restart the API | `kill $(grep -o '"pid":[0-9]*' /speranta-api/prod/run/api.json \| grep -o '[0-9]*$')`; the next request starts it again |
 | Roll back | `echo <older id> > /speranta-api/prod/current`, then restart as above (`ls -t /speranta-api/prod/releases`) |
-| Undo a migration | stop the API, put the `before-<migration>` copy from `data/backups` in place of `speranta.db` (and delete `speranta.db-wal`, `-shm`), roll back the release |
+| Undo a migration | keep it stopped (below), put the `before-<migration>` copy from `data/backups` in place of `speranta.db` (and delete `speranta.db-wal`, `-shm`), roll back the release |
 | Check it | `curl https://api.sperantatm.adventist.ro/health` |
+| Keep it stopped (work on the database) | `touch /speranta-api/prod/maintenance`, then stop it as above: requests get 503 and nothing starts it until you `rm` the file |
 
 ## Setting it up from nothing
 
