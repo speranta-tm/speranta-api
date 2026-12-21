@@ -4,7 +4,7 @@ namespace Speranta.Infrastructure.Identity;
 
 /// <summary>
 /// An admin. There are no public accounts: everyone here was invited, or was
-/// named in Bootstrap:AdminEmails.
+/// created from Bootstrap:Admins in the server's configuration.
 /// </summary>
 public class AppUser : IdentityUser<Guid>
 {

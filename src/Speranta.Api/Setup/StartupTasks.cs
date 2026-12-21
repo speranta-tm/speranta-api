@@ -6,14 +6,30 @@ using Speranta.Infrastructure.Identity;
 
 namespace Speranta.Api.Setup;
 
+/// <summary>One entry of <c>Bootstrap:Admins</c>.</summary>
+public sealed class BootstrapAdmin
+{
+    public string? Email { get; set; }
+
+    /// <summary>Used only to create the account. An existing account's password is never changed.</summary>
+    public string? Password { get; set; }
+
+    public string? DisplayName { get; set; }
+}
+
 public static class StartupTasks
 {
     /// <summary>
-    /// Creates the roles, then makes sure every address in Bootstrap:AdminEmails can
-    /// get in. There is no public sign-up, so this is how the first admin appears:
-    /// an existing account is promoted; an address with no account gets an
-    /// invitation, emailed and also written to the log (so a first install works
-    /// before SMTP is set up). No default password ships anywhere.
+    /// Creates the roles, then makes sure everyone in <c>Bootstrap:Admins</c> is an admin. This
+    /// is how the operators' own accounts exist: written by the server's configuration, which
+    /// only someone with access to the server can change. Nothing is emailed.
+    ///
+    /// - An existing account gets the Admin role if it lacks it. Its password is left alone, so
+    ///   it can be changed afterwards and a restart doesn't undo that.
+    /// - A missing account is created with the configured password.
+    /// - A missing account with no password configured is skipped (and logged).
+    ///
+    /// Everyone else becomes an admin through an invitation sent from the admin.
     /// </summary>
     public static async Task RunAsync(
         IServiceProvider services, IConfiguration configuration, ILogger logger)
@@ -30,22 +46,25 @@ public static class StartupTasks
             }
         }
 
-        var adminEmails = configuration.GetSection("Bootstrap:AdminEmails").Get<string[]>() ?? [];
-        if (adminEmails.Length == 0)
+        var admins = configuration.GetSection("Bootstrap:Admins").Get<BootstrapAdmin[]>() ?? [];
+        if (admins.Length == 0)
         {
             return;
         }
 
         var users = sp.GetRequiredService<UserManager<AppUser>>();
         var db = sp.GetRequiredService<SperantaDbContext>();
-        var invites = sp.GetRequiredService<AdminInvites>();
         var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
 
-        foreach (var raw in adminEmails)
+        foreach (var entry in admins)
         {
-            var email = raw.Trim();
-            var user = await users.FindByEmailAsync(email);
+            var email = entry.Email?.Trim();
+            if (string.IsNullOrEmpty(email))
+            {
+                continue;
+            }
 
+            var user = await users.FindByEmailAsync(email);
             if (user is not null)
             {
                 if (!await users.IsInRoleAsync(user, AppRoles.Admin))
@@ -57,18 +76,28 @@ public static class StartupTasks
                 continue;
             }
 
-            var normalized = email.ToUpperInvariant();
-            var hasOpenInvite = await db.AdminInvites.AnyAsync(i =>
-                i.Email.ToUpper() == normalized && i.AcceptedAt == null && i.ExpiresAt > now);
-
-            if (hasOpenInvite)
+            if (string.IsNullOrEmpty(entry.Password))
             {
+                logger.LogWarning(
+                    "Bootstrap admin {Email} has no account and no password configured: not created.", email);
                 continue;
             }
 
-            var link = await invites.CreateAsync(email, displayName: null, invitedBy: null, CancellationToken.None);
-            logger.LogWarning(
-                "Bootstrap invitation for {Email}: {Link} (valid 7 days, also emailed).", email, link);
+            var displayName = string.IsNullOrWhiteSpace(entry.DisplayName) ? null : entry.DisplayName.Trim();
+            var (_, failed) = await AdminAccounts.MakeAdminAsync(users, email, displayName, entry.Password, now);
+            if (failed is not null)
+            {
+                logger.LogError("Bootstrap admin {Email} could not be created: the password was refused.", email);
+                continue;
+            }
+
+            // An invitation still open for the address has nothing left to do.
+            var upper = email.ToUpperInvariant();
+            await db.AdminInvites
+                .Where(i => i.Email.ToUpper() == upper && i.AcceptedAt == null && i.ExpiresAt > now)
+                .ExecuteUpdateAsync(i => i.SetProperty(x => x.ExpiresAt, now));
+
+            logger.LogInformation("Created the admin account {Email} from Bootstrap:Admins.", email);
         }
     }
 }

@@ -22,7 +22,7 @@ of content the church changes, and serves the admin.
 | Schedule, kids' groups, phone | `GET /site` | `PUT /admin/schedule` |
 | Monthly flyer | `GET /flyer` (redirects to the current PDF, counts downloads) | `POST /admin/flyer` |
 | Books on/off and order | `GET /site` | `PATCH /admin/books/{id}`, `PUT /admin/books/order` |
-| Admins | | invite by email (with a name), or add directly with a password, remove |
+| Admins | | invite by email (with a name), remove |
 | Exports | | `GET /admin/book-orders.csv`, `GET /admin/kids-signups.csv` (Excel-ready) |
 | Phone alerts | | `/admin/push/*` |
 
@@ -72,24 +72,23 @@ IP (10 per 10 minutes by default). There is no CAPTCHA.
 
 ## Admin accounts
 
-There is no public sign-up; `/auth/register` answers 404. An admin adds another in one of
-two ways:
+There is no public sign-up; `/auth/register` answers 404. Admins come from two places:
 
-- **Invitation** (`POST /admin/admins/invites`): the person gets a link valid for 7 days, opens
-  it in the web client (`/admin/invitatie?token=…`) and chooses a password. Only the token's
-  SHA-256 is stored.
-- **Directly, with a password** (`POST /admin/admins`): the account exists at once with the
-  password the admin typed or generated, and nothing is emailed; the admin hands the password
-  over. For when email isn't set up, or the person can't easily receive it. It withdraws any
-  open invitation for that address.
-
-**The first admin:** put the address in `Bootstrap:AdminEmails` and start the API. An
-address without an account gets an invitation, emailed and also written to the log, so
-the first install works before SMTP is set up:
+- **The server's configuration** (`Bootstrap:Admins`), for the operators' own accounts. At each
+  start, every listed account that doesn't exist is created with its configured password and the
+  Admin role; one that exists just keeps (or gets back) the role, and its password is never touched,
+  so it can be changed afterwards. Nothing is emailed. Only someone with access to the server can
+  add an entry; there is no endpoint for it.
+- **An invitation from the admin** (`POST /admin/admins/invites`), for everyone else: the person
+  gets a link valid for 7 days, opens it in the web client (`/admin/invitatie?token=…`) and
+  chooses a password. Only the token's SHA-256 is stored.
 
 ```bash
-Bootstrap__AdminEmails__0=you@example.com dotnet run --project src/Speranta.Api
+Bootstrap__Admins__0__Email=you@example.com Bootstrap__Admins__0__Password=parola \
+  dotnet run --project src/Speranta.Api
 ```
+
+The password only matters the first time: once the account exists, the line can go.
 
 Sign-in is ASP.NET Identity's bearer tokens under `/auth` (`login`, `refresh`,
 `forgotPassword`, `resetPassword`). Passwords need 4 characters and nothing else.
@@ -121,7 +120,7 @@ the service times, the two kids' groups and the kids' phone number.
 | `Storage:Path` | folder for uploads (flyers, covers); relative to the content root |
 | `DataProtection:KeyPath` | persist token keys, or every restart signs admins out |
 | `Cors:Origins`, `Cors:OriginSuffixes` | browser origins allowed to call the API |
-| `Bootstrap:AdminEmails` | see above |
+| `Bootstrap:Admins` | `Email`, `Password`, `DisplayName` per entry; see above |
 | `RateLimits:*` | per-IP limits: global, auth, forms |
 
 ## Database
