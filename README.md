@@ -4,11 +4,12 @@ API for the website of **Biserica Adventistă de Ziua a Șaptea Speranța Timiș
 (sperantatm.adventist.ro). It replaces the WordPress site's forms and the few pieces
 of content the church changes, and serves the admin.
 
-- **Stack:** .NET 10 (ASP.NET Core minimal APIs) · PostgreSQL 18 · EF Core 10 (Npgsql)
+- **Stack:** .NET 10 (ASP.NET Core minimal APIs) · SQLite · EF Core 10
 - **Client:** [`speranta-web`](https://github.com/maze-33/speranta-web) (React + Vite)
 - **Design:** [Figma](https://www.figma.com/design/NolJGaQ4AKE8Eqwc3ZXTaS)
-- **Hosting:** a Raspberry Pi, stage and prod. Merge to `main` deploys stage; a GitHub Release
-  `vX.Y.Z` deploys prod. How it works and how to operate it: [deploy/pi/README.md](deploy/pi/README.md).
+- **Hosting:** the Adventist conference's Plesk server, in the church's subscription, stage and
+  prod. Merge to `main` deploys stage; a GitHub Release `vX.Y.Z` deploys prod. How it works and how
+  to operate it: [deploy/plesk/README.md](deploy/plesk/README.md).
 
 ## What it does
 
@@ -92,14 +93,12 @@ exists, so it takes effect at once rather than when their token expires.
 ## Running it
 
 ```bash
-docker compose up -d                 # Postgres on localhost:5434
-dotnet tool restore                  # pins dotnet-ef
-dotnet dotnet-ef database update -p src/Speranta.Infrastructure -s src/Speranta.Api
 dotnet run --project src/Speranta.Api   # http://localhost:5280
 ```
 
-Port 5434 so it can run beside Amicus (5433) and VerseMate (5432). `GET /health`
-round-trips the database. OpenAPI is at `/openapi/v1.json` in Development.
+The database is a SQLite file, `src/Speranta.Api/App_Data/speranta.db` in Development, created
+and migrated on the first start. `GET /health` round-trips the database. OpenAPI is at
+`/openapi/v1.json` in Development.
 
 A fresh database starts with what the live site showed on 2026-11-08: the six books,
 the service times, the two kids' groups and the kids' phone number.
@@ -108,7 +107,8 @@ the service times, the two kids' groups and the kids' phone number.
 
 | Key | Meaning |
 |---|---|
-| `ConnectionStrings:Postgres` | required |
+| `ConnectionStrings:Sqlite` | required, e.g. `Data Source=/path/speranta.db` |
+| `Database:BackupPath`, `Database:KeepDaily` | where the daily and pre-migration copies of the database go (default `App_Data/backups`), how many daily ones to keep (14) |
 | `Email:Host`, `Port`, `User`, `Password` | SMTP. Defaults to Gmail with `NotifyTo` as the user; the password is a Gmail app password, here or saved from the admin |
 | `Email:NotifyTo` | where new submissions are announced |
 | `Email:WebUrl` | the web client's base URL, for links in emails |
@@ -128,18 +128,23 @@ dotnet dotnet-ef migrations add <Name> -p src/Speranta.Infrastructure -s src/Spe
 ```
 
 Read what EF generated before committing; never edit a migration that has run anywhere.
-Migrations are not applied at startup: each deploy runs them first, from the migrations bundle CI
-builds. CI fails if the model has changes with no migration.
+The API applies pending migrations when it starts, after copying a database that already holds
+data to `Database:BackupPath`. CI fails if the model has changes with no migration.
+
+SQLite has no date type: every `DateTimeOffset` is stored as fixed-width UTC text
+(`UtcTextConverter`), so comparisons and newest-first lists run in SQL and the table still reads
+as dates. Admin search lowercases both sides in .NET (`SearchText`), because SQLite's `LIKE` folds
+case only for a–z and would miss "Ștefan" for "ștefan". One writer at a time is plenty for this
+site; the file is in WAL mode, so reads never wait for it.
 
 ## Tests
 
 ```bash
-docker compose up -d
 dotnet test
 ```
 
-The integration tests host the real app against a real Postgres (`speranta_test`, created
-on first run). `SPERANTA_TEST_POSTGRES` overrides the server connection string, as CI does.
+The integration tests host the real app against a real SQLite file in the temp folder, migrated
+like production, and delete it at the end of the run.
 
 ## Layout
 
@@ -147,5 +152,6 @@ on first run). `SPERANTA_TEST_POSTGRES` overrides the server connection string, 
 src/Speranta.Domain          entities and enums. No EF, no web.
 src/Speranta.Infrastructure  DbContext, migrations, Identity types.
 src/Speranta.Api             host, endpoints, mail, file storage.
-tests/Speranta.Api.Tests     integration tests (real Postgres) and a few unit tests.
+tests/Speranta.Api.Tests     integration tests (real SQLite file) and a few unit tests.
+deploy/plesk                 the launcher, deploy scripts and how the server is set up.
 ```

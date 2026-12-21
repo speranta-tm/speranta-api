@@ -8,35 +8,16 @@ on:
 permissions:
   contents: read
 
-# A new push supersedes the run in flight for the same branch.
+# A new push supersedes a PR run in flight. On main a run is never cancelled: it may be
+# in the middle of deploying stage.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-test:
     name: build & test
     runs-on: ubuntu-latest
-
-    # A real Postgres, not an in-memory provider: ILIKE search, check constraints,
-    # seeded sequences and ExecuteUpdate are Postgres behaviour a fake would skip.
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_DB: postgres
-          POSTGRES_USER: speranta
-          POSTGRES_PASSWORD: speranta_dev
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U speranta -d postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
-    env:
-      SPERANTA_TEST_POSTGRES: Host=localhost;Port=5432;Database=postgres;Username=speranta;Password=speranta_dev
 
     steps:
       - uses: actions/checkout@v7
@@ -52,6 +33,7 @@ jobs:
       - name: Build
         run: dotnet build --no-restore -c Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904
 
+      # The tests host the real app on a real SQLite file, migrated like production.
       - name: Test
         run: dotnet test --no-build --configuration Release
 
@@ -63,29 +45,11 @@ jobs:
           dotnet dotnet-ef migrations has-pending-model-changes \
             -p src/Speranta.Infrastructure -s src/Speranta.Api --no-build --configuration Release
 
-  # What the Pi deploys (deploy/pi/README.md). A green run of this file for a push to main is
-  # deployed to stage by the Pi, which downloads these two artifacts; nothing is built on the Pi.
-  # Built on GitHub's arm64 runner, the Pi's architecture, so the migrations bundle can be run
-  # here exactly as the Pi will run it. The names `speranta-api` / `speranta-efbundle` and the
-  # file `efbundle` are what deploy/pi/speranta-deploy downloads.
+  # What the Plesk server runs (deploy/plesk/README.md): self-contained for linux-x64, so the
+  # server needs no .NET installed, plus the launcher and deploy script in deploy/.
   publish:
-    name: publish (linux-arm64)
-    runs-on: ubuntu-24.04-arm
-
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_DB: speranta_bundle
-          POSTGRES_USER: speranta
-          POSTGRES_PASSWORD: speranta_dev
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U speranta -d speranta_bundle"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    name: publish (linux-x64)
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v7
@@ -94,36 +58,50 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # Framework-dependent: the Pi runs it on its own .NET 10 runtime (/opt/dotnet).
-      - run: dotnet publish src/Speranta.Api -c Release -o out/app
-
-      # One self-contained executable: the Pi needs neither the SDK nor dotnet-ef. It reads
-      # ConnectionStrings__Postgres from its environment (the Pi's env file), so no password
-      # is ever in a command line.
-      - name: Migrations bundle
+      - name: Publish
         run: |
-          dotnet tool restore
-          dotnet dotnet-ef migrations bundle --self-contained -r linux-arm64 --force \
-            -p src/Speranta.Infrastructure -s src/Speranta.Api -o out/efbundle/efbundle
+          dotnet publish src/Speranta.Api -c Release -r linux-x64 --self-contained -o out/app
+          mkdir -p out/app/deploy
+          cp deploy/plesk/app.js deploy/plesk/deploy.sh out/app/deploy/
 
-      # The bundle the Pi will run, applied to an empty database the way the Pi applies it.
-      - name: The bundle migrates an empty database
-        working-directory: out/efbundle
+      # The release started the way Plesk starts it: Node.js runs the launcher, the launcher
+      # starts the API, the API migrates an empty database, and /health answers through it.
+      - name: Smoke test through the launcher
+        run: deploy/plesk/smoke-test.sh out/app
+
+      - name: Package
+        run: tar -czf speranta-api-linux-x64.tgz -C out/app .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: speranta-api-linux-x64
+          path: speranta-api-linux-x64.tgz
+          retention-days: 14
+          if-no-files-found: error
+
+  # Every push to main goes live on stage. Prod moves only on a GitHub Release (release.yml).
+  deploy-stage:
+    name: deploy stage
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-and-test, publish]
+    runs-on: ubuntu-latest
+    environment:
+      name: stage
+      url: https://api-stage.sperantatm.adventist.ro
+    concurrency:
+      group: deploy-stage
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: deploy/plesk
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: speranta-api-linux-x64
+
+      - name: Deploy
         env:
-          ASPNETCORE_ENVIRONMENT: Production
-          ConnectionStrings__Postgres: Host=localhost;Port=5432;Database=speranta_bundle;Username=speranta;Password=speranta_dev
-        run: ./efbundle
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: speranta-api
-          path: out/app
-          retention-days: 14
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: speranta-efbundle
-          path: out/efbundle/efbundle
-          retention-days: 14
-          if-no-files-found: error
+          PLESK_DEPLOY_KEY: ${{ secrets.PLESK_DEPLOY_KEY }}
+        run: deploy/plesk/ci-deploy.sh stage "main-${GITHUB_SHA::12}" speranta-api-linux-x64.tgz

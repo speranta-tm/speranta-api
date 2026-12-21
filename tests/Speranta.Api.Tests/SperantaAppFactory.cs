@@ -5,22 +5,21 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 using Speranta.Api.Email;
 using Speranta.Api.Push;
+using Speranta.Api.Setup;
 using Speranta.Infrastructure;
 using Speranta.Infrastructure.Identity;
 
 namespace Speranta.Api.Tests;
 
 /// <summary>
-/// Hosts the real app against a real Postgres. Not an in-memory provider: ILIKE
-/// search, check constraints, the seeded sequences and ExecuteUpdate are all
-/// Postgres behaviour a fake would quietly skip.
+/// Hosts the real app against a real SQLite file, migrated like production. Not an
+/// in-memory provider: the search function, check constraints, the date storage and
+/// ExecuteUpdate are database behaviour a fake would quietly skip.
 /// </summary>
 public sealed class SperantaAppFactory : WebApplicationFactory<Program>
 {
-    private const string TestDatabase = "speranta_test";
     public const string Password = "correct-horse-battery";
 
     /// <summary>Stands in for Gmail: records what it was asked to send, and can be told to refuse.</summary>
@@ -36,12 +35,11 @@ public sealed class SperantaAppFactory : WebApplicationFactory<Program>
 
     public string StoragePath { get; } = Path.Combine(Path.GetTempPath(), "speranta-test-files", Guid.NewGuid().ToString("N"));
 
-    private static string AdminConnectionString =>
-        Environment.GetEnvironmentVariable("SPERANTA_TEST_POSTGRES")
-        ?? "Host=localhost;Port=5434;Database=postgres;Username=speranta;Password=speranta_dev";
+    /// <summary>One database file per test run, removed when the run ends.</summary>
+    private static readonly string DatabaseFile =
+        Path.Combine(Path.GetTempPath(), "speranta-test-db", $"{Guid.NewGuid():N}.db");
 
-    private static string TestConnectionString =>
-        new NpgsqlConnectionStringBuilder(AdminConnectionString) { Database = TestDatabase }.ConnectionString;
+    private static string TestConnectionString => $"Data Source={DatabaseFile}";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -49,7 +47,8 @@ public sealed class SperantaAppFactory : WebApplicationFactory<Program>
 
         // UseSetting, not ConfigureAppConfiguration: Program reads configuration while
         // the builder is constructed, before those delegates run.
-        builder.UseSetting("ConnectionStrings:Postgres", TestConnectionString);
+        builder.UseSetting("ConnectionStrings:Sqlite", TestConnectionString);
+        builder.UseSetting("Database:BackupPath", Path.Combine(StoragePath, "backups"));
         builder.UseSetting("RateLimits:GlobalPermitsPerMinute", "1000000");
         builder.UseSetting("RateLimits:AuthPermitsPerMinute", "1000000");
         builder.UseSetting("RateLimits:FormPermitsPerTenMinutes", "1000000");
@@ -71,6 +70,8 @@ public sealed class SperantaAppFactory : WebApplicationFactory<Program>
             var sender = services.Single(d => d.ImplementationType == typeof(MailSenderService));
             services.Remove(sender);
 
+            services.Remove(services.Single(d => d.ImplementationType == typeof(DatabaseBackupService)));
+
             services.RemoveAll<IPushNotifier>();
             services.AddSingleton<IPushNotifier>(Push);
             services.Remove(services.Single(d => d.ImplementationType == typeof(PushSenderService)));
@@ -80,28 +81,25 @@ public sealed class SperantaAppFactory : WebApplicationFactory<Program>
         });
     }
 
-    /// <summary>Creates and migrates the test database without booting the host
-    /// (whose startup tasks need the schema to exist already).</summary>
+    /// <summary>Creates and migrates the test database without booting the host,
+    /// the way a first deploy finds it.</summary>
     public static async Task EnsureDatabaseAsync()
     {
-        await using (var connection = new NpgsqlConnection(AdminConnectionString))
-        {
-            await connection.OpenAsync();
-            await using var exists = new NpgsqlCommand("select 1 from pg_database where datname = @n", connection);
-            exists.Parameters.AddWithValue("n", TestDatabase);
-
-            if (await exists.ExecuteScalarAsync() is null)
-            {
-                // The name is a constant; CREATE DATABASE cannot take parameters.
-                await using var create = new NpgsqlCommand($"create database \"{TestDatabase}\"", connection);
-                await create.ExecuteNonQueryAsync();
-            }
-        }
-
+        Directory.CreateDirectory(Path.GetDirectoryName(DatabaseFile)!);
         var options = new DbContextOptionsBuilder<SperantaDbContext>()
-            .UseNpgsql(TestConnectionString).UseSnakeCaseNamingConvention().Options;
+            .UseSqlite(TestConnectionString).UseSnakeCaseNamingConvention().Options;
         await using var db = new SperantaDbContext(options);
         await db.Database.MigrateAsync();
+    }
+
+    /// <summary>Removes the run's database file and its WAL companions.</summary>
+    public static void DeleteDatabase()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        foreach (var file in new[] { DatabaseFile, DatabaseFile + "-wal", DatabaseFile + "-shm" })
+        {
+            File.Delete(file);
+        }
     }
 
     /// <summary>Empties what tests write and puts the seeded content back as it ships.</summary>
@@ -115,14 +113,19 @@ public sealed class SperantaAppFactory : WebApplicationFactory<Program>
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SperantaDbContext>();
 
+        // Children before parents (foreign keys are enforced), and sqlite_sequence
+        // cleared so ids restart at 1 as they did with TRUNCATE ... RESTART IDENTITY.
         await db.Database.ExecuteSqlRawAsync(
-            "truncate book_orders, kids_signups, contact_messages, activity, announcements, admin_invites, outbox_emails, push_subscriptions, "
-            + "users, user_roles, user_logins, user_claims, user_tokens restart identity cascade;"
-            + "delete from books where id > 6; update books set is_available = true, sort_order = id;"
+            "delete from activity; delete from book_orders; delete from kids_signups; delete from contact_messages; "
+            + "delete from announcements; delete from admin_invites; delete from outbox_emails; delete from push_subscriptions; "
+            + "delete from user_roles; delete from user_logins; delete from user_claims; delete from user_tokens; delete from users; "
+            + "delete from books where id > 6; update books set is_available = 1, sort_order = id;"
             + "update site_settings set flyer_file_id = null, flyer_downloads = 0, kids_phone = '0764 915 396', smtp_password_protected = null;"
             + "delete from files;"
             + "update mail_status set last_success_at = null, last_failure_at = null, last_error = null, "
-            + "last_check_at = null, last_check_ok = null, last_alert_at = null;");
+            + "last_check_at = null, last_check_ok = null, last_alert_at = null;"
+            + "delete from sqlite_sequence where name in ('activity', 'book_orders', 'kids_signups', 'contact_messages', "
+            + "'announcements', 'admin_invites', 'outbox_emails', 'push_subscriptions', 'user_claims');");
     }
 
     /// <summary>An admin account, signed in, as a bearer client.</summary>
@@ -257,7 +260,11 @@ public sealed class AppFixture : IAsyncLifetime
 
     public async Task InitializeAsync() => await SperantaAppFactory.EnsureDatabaseAsync();
 
-    public async Task DisposeAsync() => await App.DisposeAsync();
+    public async Task DisposeAsync()
+    {
+        await App.DisposeAsync();
+        SperantaAppFactory.DeleteDatabase();
+    }
 }
 
 /// <summary>Base for tests sharing the app: resets the data before each test.</summary>

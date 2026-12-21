@@ -39,9 +39,18 @@ public class SperantaDbContext(DbContextOptions<SperantaDbContext> options)
 
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Every DateTimeOffset, nullable ones included: see UtcTextConverter.
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcTextConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.HasDbFunction(typeof(SearchText).GetMethod(nameof(SearchText.Fold))!)
+            .HasName(SearchText.FunctionName);
 
         // Identity names its own tables ("AspNetUsers"), which the snake-case
         // convention leaves alone. Renamed so the whole schema reads one way.
