@@ -24,5 +24,14 @@ ssh_plesk() {
     -o ConnectTimeout=20 -p 65432 speranta@plesk.adventist.ro "$@"
 }
 
+case "$env_name" in
+  prod) host=api.sperantatm.adventist.ro ;;
+  stage) host=api-stage.sperantatm.adventist.ro ;;
+esac
+
 ssh_plesk upload "$env_name" "$id" < "$tarball"
 ssh_plesk activate "$env_name" "$id"
+
+# From outside, certificate verified: what a visitor gets.
+curl -fsS -m 30 "https://$host/health"
+echo

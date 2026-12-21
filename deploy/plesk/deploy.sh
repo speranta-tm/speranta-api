@@ -58,10 +58,12 @@ switch_to() {
   touch "$app_root/tmp/restart.txt"
 }
 
-# The first request starts the API (and its migrations), through the launcher.
+# The first request starts the API (and its migrations), through the launcher. -k: the
+# chrooted shell has no CA certificates, and this request never leaves the server. CI checks
+# the same URL from outside, certificate verified, after this script succeeds.
 healthy() {
   for ((i = 0; i < 40; i++)); do
-    if curl -fsS -o /dev/null -m 20 "https://$host/health"; then
+    if curl -fsSk -o /dev/null -m 20 "https://$host/health"; then
       return 0
     fi
     pause 3
