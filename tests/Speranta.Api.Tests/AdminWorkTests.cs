@@ -77,6 +77,20 @@ public sealed class AdminWorkTests(AppFixture fixture) : AppTest(fixture)
     }
 
     [Fact]
+    public async Task Search_ignores_case_for_Romanian_letters_too()
+    {
+        // SQLite's own LIKE folds only a–z; Ș/ș and Ă/ă must match each other as well.
+        await OrderAsync("ȘTEFAN Ăluț");
+        var admin = await App.AdminClientAsync();
+
+        var search = await admin.GetFromJsonAsync<JsonElement>("/admin/book-orders?q=ștefan ăluț");
+        Assert.Equal(1, search.GetProperty("total").GetInt32());
+
+        var none = await admin.GetFromJsonAsync<JsonElement>("/admin/book-orders?q=stefan");
+        Assert.Equal(0, none.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
     public async Task The_dashboard_lists_what_is_still_new()
     {
         await OrderAsync();
