@@ -9,20 +9,20 @@ public static class DependencyInjection
     public static IServiceCollection AddSperantaPersistence(
         this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("Postgres");
+        var connectionString = configuration.GetConnectionString("Sqlite");
 
-        // Empty, not just missing: appsettings.json ships "" as a placeholder, and
-        // an empty string sails past a null check only to fail much later inside
-        // Npgsql with "The ConnectionString property has not been initialized."
+        // Empty, not just missing: appsettings.json ships "" as a placeholder, and an
+        // empty string would otherwise open a throwaway in-memory database.
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             throw new InvalidOperationException(
-                "ConnectionStrings:Postgres is not configured. See README.md.");
+                "ConnectionStrings:Sqlite is not configured. See README.md.");
         }
 
         services.AddDbContext<SperantaDbContext>(options => options
-            .UseNpgsql(connectionString)
-            .UseSnakeCaseNamingConvention());
+            .UseSqlite(connectionString)
+            .UseSnakeCaseNamingConvention()
+            .AddInterceptors(new SqliteFunctionsInterceptor()));
 
         return services;
     }

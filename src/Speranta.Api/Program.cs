@@ -28,6 +28,10 @@ builder.Services.AddSperantaCors(builder.Configuration);
 
 builder.Services.AddOptions<EmailOptions>().Bind(builder.Configuration.GetSection(EmailOptions.SectionName));
 builder.Services.AddOptions<StorageOptions>().Bind(builder.Configuration.GetSection(StorageOptions.SectionName));
+builder.Services.AddOptions<DatabaseOptions>().Bind(builder.Configuration.GetSection(DatabaseOptions.SectionName));
+
+// A daily consistent copy of the SQLite file (Setup/DatabaseBackups.cs).
+builder.Services.AddHostedService<DatabaseBackupService>();
 
 // Mail is queued in the database and sent by a background service, so a visitor
 // never waits on Gmail, and a refused or broken mailbox delays notifications
@@ -126,6 +130,9 @@ app.MapGet("/", () => Results.Ok(new
 // Round-trips the database, so green means the API can actually serve.
 app.MapHealthChecks("/health").DisableRateLimiting();
 
+// Migrations run here, at startup, before anything reads the database. A database that
+// already holds data is copied aside first.
+await DatabaseBackups.PrepareAsync(app.Services);
 await StartupTasks.RunAsync(app.Services, app.Configuration, app.Logger);
 await MailCredentials.LoadAsync(app.Services, app.Logger);
 await VapidKeys.LoadAsync(app.Services, app.Logger);

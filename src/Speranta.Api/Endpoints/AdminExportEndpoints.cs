@@ -27,8 +27,8 @@ public static class AdminExportEndpoints
 
             if (!string.IsNullOrWhiteSpace(q))
             {
-                var term = $"%{q.Trim()}%";
-                query = query.Where(o => EF.Functions.ILike(o.FullName, term) || EF.Functions.ILike(o.Phone, term));
+                var term = SearchText.Contains(q);
+                query = query.Where(o => EF.Functions.Like(SearchText.Fold(o.FullName), term) || EF.Functions.Like(SearchText.Fold(o.Phone), term));
             }
 
             var rows = await query.OrderByDescending(o => o.CreatedAt)
@@ -60,9 +60,9 @@ public static class AdminExportEndpoints
 
             if (!string.IsNullOrWhiteSpace(q))
             {
-                var term = $"%{q.Trim()}%";
-                query = query.Where(x => EF.Functions.ILike(x.ParentName, term) || EF.Functions.ILike(x.Phone, term)
-                    || (x.ChildFirstName != null && EF.Functions.ILike(x.ChildFirstName, term)));
+                var term = SearchText.Contains(q);
+                query = query.Where(x => EF.Functions.Like(SearchText.Fold(x.ParentName), term) || EF.Functions.Like(SearchText.Fold(x.Phone), term)
+                    || (x.ChildFirstName != null && EF.Functions.Like(SearchText.Fold(x.ChildFirstName), term)));
             }
 
             var rows = await query.OrderByDescending(x => x.CreatedAt).ToListAsync(ct);

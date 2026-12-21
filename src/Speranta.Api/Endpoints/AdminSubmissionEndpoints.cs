@@ -68,8 +68,8 @@ public static class AdminSubmissionEndpoints
             var query = db.BookOrders.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(q))
             {
-                var term = $"%{q.Trim()}%";
-                query = query.Where(o => EF.Functions.ILike(o.FullName, term) || EF.Functions.ILike(o.Phone, term));
+                var term = SearchText.Contains(q);
+                query = query.Where(o => EF.Functions.Like(SearchText.Fold(o.FullName), term) || EF.Functions.Like(SearchText.Fold(o.Phone), term));
             }
 
             var counts = await query.GroupBy(o => o.Status)
@@ -160,10 +160,10 @@ public static class AdminSubmissionEndpoints
             var query = db.KidsSignups.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(q))
             {
-                var term = $"%{q.Trim()}%";
-                query = query.Where(s => EF.Functions.ILike(s.ParentName, term)
-                    || EF.Functions.ILike(s.Phone, term)
-                    || (s.ChildFirstName != null && EF.Functions.ILike(s.ChildFirstName, term)));
+                var term = SearchText.Contains(q);
+                query = query.Where(s => EF.Functions.Like(SearchText.Fold(s.ParentName), term)
+                    || EF.Functions.Like(SearchText.Fold(s.Phone), term)
+                    || (s.ChildFirstName != null && EF.Functions.Like(SearchText.Fold(s.ChildFirstName), term)));
             }
 
             var counts = await query.GroupBy(s => s.Status)
@@ -237,11 +237,11 @@ public static class AdminSubmissionEndpoints
             var query = db.ContactMessages.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(q))
             {
-                var term = $"%{q.Trim()}%";
-                query = query.Where(m => EF.Functions.ILike(m.Email, term)
-                    || (m.FirstName != null && EF.Functions.ILike(m.FirstName, term))
-                    || (m.LastName != null && EF.Functions.ILike(m.LastName, term))
-                    || (m.Subject != null && EF.Functions.ILike(m.Subject, term)));
+                var term = SearchText.Contains(q);
+                query = query.Where(m => EF.Functions.Like(SearchText.Fold(m.Email), term)
+                    || (m.FirstName != null && EF.Functions.Like(SearchText.Fold(m.FirstName), term))
+                    || (m.LastName != null && EF.Functions.Like(SearchText.Fold(m.LastName), term))
+                    || (m.Subject != null && EF.Functions.Like(SearchText.Fold(m.Subject), term)));
             }
 
             var counts = await query.GroupBy(m => m.Status)
