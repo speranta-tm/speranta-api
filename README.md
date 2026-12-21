@@ -22,7 +22,7 @@ of content the church changes, and serves the admin.
 | Schedule, kids' groups, phone | `GET /site` | `PUT /admin/schedule` |
 | Monthly flyer | `GET /flyer` (redirects to the current PDF, counts downloads) | `POST /admin/flyer` |
 | Books on/off and order | `GET /site` | `PATCH /admin/books/{id}`, `PUT /admin/books/order` |
-| Admins | | invite by email (with a name), remove |
+| Admins | | invite by email (with a name), or add directly with a password, remove |
 | Exports | | `GET /admin/book-orders.csv`, `GET /admin/kids-signups.csv` (Excel-ready) |
 | Phone alerts | | `/admin/push/*` |
 
@@ -72,10 +72,16 @@ IP (10 per 10 minutes by default). There is no CAPTCHA.
 
 ## Admin accounts
 
-There is no public sign-up; `/auth/register` answers 404. Admins arrive by invitation:
-an admin invites an address, the person gets a link valid for 7 days, opens it in the
-web client (`/admin/invitatie?token=…`) and chooses a password. Only the token's SHA-256
-is stored.
+There is no public sign-up; `/auth/register` answers 404. An admin adds another in one of
+two ways:
+
+- **Invitation** (`POST /admin/admins/invites`): the person gets a link valid for 7 days, opens
+  it in the web client (`/admin/invitatie?token=…`) and chooses a password. Only the token's
+  SHA-256 is stored.
+- **Directly, with a password** (`POST /admin/admins`): the account exists at once with the
+  password the admin typed or generated, and nothing is emailed; the admin hands the password
+  over. For when email isn't set up, or the person can't easily receive it. It withdraws any
+  open invitation for that address.
 
 **The first admin:** put the address in `Bootstrap:AdminEmails` and start the API. An
 address without an account gets an invitation, emailed and also written to the log, so

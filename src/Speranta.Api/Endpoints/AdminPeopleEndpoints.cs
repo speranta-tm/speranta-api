@@ -125,6 +125,49 @@ public static class AdminPeopleEndpoints
             .RequireRateLimiting(RateLimitSetup.AuthPolicy)
             .WithSummary("Invite someone by email. The link is valid 7 days.");
 
+        admin.MapPost("/admins", async (
+            [FromBody] CreateAdminRequest req, SperantaDbContext db, UserManager<AppUser> users,
+            ClaimsPrincipal principal, TimeProvider clock, CancellationToken ct) =>
+        {
+            var v = new Validation();
+            var address = v.Email("email", req.Email, required: true);
+            var displayName = v.Text("displayName", req.DisplayName, 100, false, "");
+            if (string.IsNullOrEmpty(req.Password))
+            {
+                v.Add("password", "Alegeți o parolă.");
+            }
+
+            if (!v.IsValid)
+            {
+                return v.Problem();
+            }
+
+            var existing = await users.FindByEmailAsync(address!);
+            if (existing is not null && await users.IsInRoleAsync(existing, AppRoles.Admin))
+            {
+                v.Add("email", "Această persoană este deja administrator.");
+                return v.Problem();
+            }
+
+            var now = clock.GetUtcNow();
+            var (_, failed) = await MakeAdminAsync(users, address!, displayName, req.Password!, now);
+            if (failed is not null)
+            {
+                return failed;
+            }
+
+            // An invitation still open for the same address has nothing left to do.
+            var upper = address!.ToUpperInvariant();
+            await db.AdminInvites
+                .Where(i => i.Email.ToUpper() == upper && i.AcceptedAt == null && i.ExpiresAt > now)
+                .ExecuteUpdateAsync(i => i.SetProperty(x => x.ExpiresAt, now), ct);
+
+            return Results.Ok(await List(db, users, principal.Id(), clock, ct));
+        })
+            .RequireRateLimiting(RateLimitSetup.AuthPolicy)
+            .WithSummary("Make someone an admin at once, with a password chosen here. No email is sent: "
+                + "the admin hands the password over.");
+
         admin.MapDelete("/admins/invites/{id:int}", async (
             int id, SperantaDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
@@ -208,39 +251,12 @@ public static class AdminPeopleEndpoints
             }
 
             var now = clock.GetUtcNow();
-            var user = await users.FindByEmailAsync(invite.Email);
-            IdentityResult result;
-
-            if (user is null)
+            var (user, failed) = await MakeAdminAsync(users, invite.Email, name, req.Password!, now);
+            if (failed is not null)
             {
-                user = new AppUser
-                {
-                    UserName = invite.Email,
-                    Email = invite.Email,
-                    EmailConfirmed = true,
-                    DisplayName = name,
-                    CreatedAt = now,
-                };
-                result = await users.CreateAsync(user, req.Password!);
-            }
-            else
-            {
-                // An account without the role (removed earlier, or made by hand): the
-                // invite proves control of the inbox, so it may set a new password.
-                user.DisplayName = name ?? user.DisplayName;
-                var resetToken = await users.GeneratePasswordResetTokenAsync(user);
-                result = await users.ResetPasswordAsync(user, resetToken, req.Password!);
+                return failed;
             }
 
-            if (!result.Succeeded)
-            {
-                return Results.ValidationProblem(new Dictionary<string, string[]>
-                {
-                    ["password"] = [.. result.Errors.Select(e => PasswordMessage(e.Code, e.Description))],
-                });
-            }
-
-            await users.AddToRoleAsync(user, AppRoles.Admin);
             invite.AcceptedAt = now;
             await db.SaveChangesAsync(ct);
 
@@ -249,6 +265,49 @@ public static class AdminPeopleEndpoints
             .WithSummary("Accept an invitation: creates the admin account. Sign in with /auth/login afterwards.");
 
         return app;
+    }
+
+    /// <summary>
+    /// Creates the admin account with this password, or, for an account without the role
+    /// (removed earlier, or made by hand), sets its password; then grants Admin. Whoever calls
+    /// this has the right to: an invitation proves the inbox, an admin vouches for a person.
+    /// Returns the account, or the validation problem to answer with.
+    /// </summary>
+    private static async Task<(AppUser User, IResult? Failed)> MakeAdminAsync(
+        UserManager<AppUser> users, string email, string? displayName, string password, DateTimeOffset now)
+    {
+        var user = await users.FindByEmailAsync(email);
+        IdentityResult result;
+
+        if (user is null)
+        {
+            user = new AppUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                DisplayName = displayName,
+                CreatedAt = now,
+            };
+            result = await users.CreateAsync(user, password);
+        }
+        else
+        {
+            user.DisplayName = displayName ?? user.DisplayName;
+            var resetToken = await users.GeneratePasswordResetTokenAsync(user);
+            result = await users.ResetPasswordAsync(user, resetToken, password);
+        }
+
+        if (!result.Succeeded)
+        {
+            return (user, Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["password"] = [.. result.Errors.Select(e => PasswordMessage(e.Code, e.Description))],
+            }));
+        }
+
+        await users.AddToRoleAsync(user, AppRoles.Admin);
+        return (user, null);
     }
 
     private static string PasswordMessage(string code, string fallback) => code switch
