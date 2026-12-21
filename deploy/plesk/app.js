@@ -24,6 +24,9 @@ const RUN = path.join(BASE, 'run');
 const STATE = path.join(RUN, 'api.json');
 const LOCK = path.join(RUN, 'start.lock');
 const LOG = path.join(RUN, 'api.log');
+// While this file exists the API is not started and requests get 503: for work on the
+// database with the API stopped (README: "Maintenance").
+const MAINTENANCE = path.join(BASE, 'maintenance');
 const START_TIMEOUT_MS = 120_000; // a first start runs the migrations
 const LOG_ROTATE_BYTES = 5 * 1024 * 1024;
 
@@ -173,6 +176,11 @@ const DROP = new Set(['connection', 'keep-alive', 'x-real-ip', 'x-accel-internal
 
 http
   .createServer(async (req, res) => {
+    if (fs.existsSync(MAINTENANCE)) {
+      res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '60' });
+      return res.end('The API is down for maintenance.\n');
+    }
+
     let api;
     try {
       api = await backend();
