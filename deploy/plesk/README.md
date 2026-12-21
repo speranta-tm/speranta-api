@@ -72,6 +72,7 @@ empty database, and `/health` must answer through it; a second launcher must reu
 ```
 ~/speranta-api/
   bin/ssh-deploy                  the deploy key's forced command (copy of deploy/plesk/ssh-deploy)
+  bin/speranta-admin              admin accounts in the live database (installed by every deploy)
   <env>/
     api.env                       settings (0600): KEY=VALUE, "{base}" = this folder
     current                       the live release's id
@@ -87,8 +88,7 @@ empty database, and `/health` must answer through it; a second launcher must reu
   tmp/restart.txt                 touch it to restart the launcher
 ```
 
-Settings that change without a deploy (CORS origins, the admins created without an invitation,
-the web URL for email links) are in `api.env`. After editing it, restart the API (below). The SMTP password is set
+Settings that change without a deploy (CORS origins, the web URL for email links) are in `api.env`. After editing it, restart the API (below). The SMTP password is set
 from the admin, not here.
 
 ## Operating
@@ -102,7 +102,7 @@ SSH: port 65432, user `speranta`. The shell is chrooted to the subscription and 
 | Restart the API | `kill $(grep -o '"pid":[0-9]*' /speranta-api/prod/run/api.json \| grep -o '[0-9]*$')`; the next request starts it again |
 | Roll back | `echo <older id> > /speranta-api/prod/current`, then restart as above (`ls -t /speranta-api/prod/releases`) |
 | Undo a migration | keep it stopped (below), put the `before-<migration>` copy from `data/backups` in place of `speranta.db` (and delete `speranta.db-wal`, `-shm`), roll back the release |
-| Add an admin without an invitation | in `api.env` add `Bootstrap__Admins__<n>__Email=…`, `…__Password=…` (and optionally `…__DisplayName=…`) with the next free `<n>`, restart; then delete the `Password` line (it is only used to create the account). They change it in admin → Contul meu |
+| Add an admin without an invitation (at once, no restart) | `echo 'parola' \| /speranta-api/bin/speranta-admin prod add marc@example.com Marc` (the password on stdin, never in the command line: other users of the server can see command lines). An existing account gets the new password. List: `speranta-admin prod list` |
 | Check it | `curl https://api.sperantatm.adventist.ro/health` |
 | Keep it stopped (work on the database) | `touch /speranta-api/prod/maintenance`, then stop it as above: requests get 503 and nothing starts it until you `rm` the file |
 
