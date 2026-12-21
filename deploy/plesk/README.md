@@ -82,6 +82,7 @@ empty database, and `/health` must answer through it; a second launcher must reu
     data/dp-keys/                 ASP.NET Data Protection keys: tokens and the saved Gmail password
     data/backups/                 database copies
     run/api.json, run/api.log     the running API (pid, port, release) and its output
+    run/admin-requests/           speranta-admin's requests, picked up by the running API
 ~/api[-stage].sperantatm.adventist.ro/
   app.js, speranta-env            the launcher and which environment it serves
   public/                         the document root, kept empty: nothing here is ever served as a file
