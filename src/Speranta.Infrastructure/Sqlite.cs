@@ -108,9 +108,8 @@ public static class SperantaDatabase
         var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
         var path = Path.GetFullPath(Path.Combine(directory, $"speranta-{stamp}-{label}.db"));
 
-        // VACUUM INTO takes no parameters. The path is built here from a timestamp and a
-        // fixed label, never from a request, and its quotes are doubled all the same.
-        await db.Database.ExecuteSqlRawAsync($"VACUUM INTO '{path.Replace("'", "''")}';", ct);
+        // VACUUM INTO takes any expression for the file name, so the path is a parameter.
+        await db.Database.ExecuteSqlAsync($"VACUUM INTO {path}", ct);
         return path;
     }
 }
