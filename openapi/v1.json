@@ -37,11 +37,7 @@
             "name": "page",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           },
@@ -49,11 +45,7 @@
             "name": "pageSize",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           },
@@ -837,11 +829,7 @@
             "name": "page",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           },
@@ -849,11 +837,7 @@
             "name": "pageSize",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           }
@@ -984,11 +968,7 @@
             "name": "page",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           },
@@ -996,11 +976,7 @@
             "name": "pageSize",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           }
@@ -1130,11 +1106,7 @@
             "name": "page",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           },
@@ -1142,11 +1114,7 @@
             "name": "pageSize",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           }
@@ -2235,10 +2203,6 @@
   "components": {
     "schemas": {
       "AcceptInviteRequest": {
-        "required": [
-          "password",
-          "displayName"
-        ],
         "type": "object",
         "properties": {
           "password": {
@@ -2274,11 +2238,7 @@
             "type": "string"
           },
           "expiresIn": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int64"
           },
           "refreshToken": {
@@ -2289,8 +2249,7 @@
       "AccountInfo": {
         "required": [
           "id",
-          "email",
-          "displayName"
+          "email"
         ],
         "type": "object",
         "properties": {
@@ -2331,10 +2290,7 @@
           "slug",
           "title",
           "bodyHtml",
-          "coverFileId",
-          "coverUrl",
           "status",
-          "publishAt",
           "showOnHome",
           "createdAt",
           "updatedAt"
@@ -2342,11 +2298,7 @@
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "slug": {
@@ -2400,19 +2352,13 @@
           "slug",
           "title",
           "status",
-          "publishAt",
           "isLive",
-          "coverUrl",
           "updatedAt"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "slug": {
@@ -2453,17 +2399,12 @@
           "title",
           "isAvailable",
           "sortOrder",
-          "newThisMonth",
-          "coverUrl"
+          "newThisMonth"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "slug": {
@@ -2476,19 +2417,11 @@
             "type": "boolean"
           },
           "sortOrder": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "newThisMonth": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "coverUrl": {
@@ -2504,18 +2437,12 @@
           "id",
           "slug",
           "title",
-          "heading",
           "blurb",
           "lead",
           "paragraphs",
           "benefits",
-          "closing",
           "formEyebrow",
           "formTitle",
-          "coverFileId",
-          "coverUrl",
-          "bannerFileId",
-          "bannerUrl",
           "isAvailable",
           "asksAgeGroup",
           "asksBibleAtHome",
@@ -2526,11 +2453,7 @@
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "slug": {
@@ -2617,11 +2540,7 @@
             "type": "boolean"
           },
           "orderCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -2647,19 +2566,11 @@
             "format": "date-time"
           },
           "sizeBytes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int64"
           },
           "downloads": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -2689,7 +2600,6 @@
         "required": [
           "id",
           "email",
-          "displayName",
           "isYou"
         ],
         "type": "object",
@@ -2728,7 +2638,6 @@
           "slug",
           "title",
           "bodyHtml",
-          "coverUrl",
           "publishedAt"
         ],
         "type": "object",
@@ -2765,7 +2674,6 @@
           "slug",
           "title",
           "excerpt",
-          "coverUrl",
           "publishedAt"
         ],
         "type": "object",
@@ -2800,8 +2708,7 @@
           "asksBibleAtHome",
           "allowsPickup",
           "isForChildren",
-          "blurb",
-          "coverUrl"
+          "blurb"
         ],
         "type": "object",
         "properties": {
@@ -2847,22 +2754,14 @@
           "bookSlug",
           "bookTitle",
           "deliveryMethod",
-          "address",
-          "ageGroup",
-          "hasBibleAtHome",
           "status",
-          "internalNote",
-          "history",
-          "emailPending"
+          "emailPending",
+          "history"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "createdAt": {
@@ -2933,16 +2832,8 @@
       },
       "BookOrderRequest": {
         "required": [
-          "bookSlug",
-          "fullName",
-          "phone",
-          "deliveryMethod",
-          "address",
-          "ageGroup",
-          "hasBibleAtHome",
           "acceptsDeliveryArea",
-          "acceptsDataUse",
-          "website"
+          "acceptsDataUse"
         ],
         "type": "object",
         "properties": {
@@ -3019,18 +2910,13 @@
           "bookSlug",
           "bookTitle",
           "deliveryMethod",
-          "address",
-          "status",
-          "emailPending"
+          "emailPending",
+          "status"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "createdAt": {
@@ -3076,11 +2962,8 @@
           "lead",
           "paragraphs",
           "benefits",
-          "closing",
           "formEyebrow",
           "formTitle",
-          "coverUrl",
-          "bannerUrl",
           "isAvailable",
           "asksAgeGroup",
           "asksBibleAtHome",
@@ -3161,23 +3044,16 @@
         "required": [
           "id",
           "createdAt",
-          "firstName",
-          "lastName",
           "email",
-          "subject",
+          "emailPending",
           "body",
           "status",
-          "history",
-          "emailPending"
+          "history"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "createdAt": {
@@ -3225,13 +3101,7 @@
       },
       "ContactMessageRequest": {
         "required": [
-          "firstName",
-          "lastName",
-          "email",
-          "subject",
-          "message",
-          "acceptsDataUse",
-          "website"
+          "acceptsDataUse"
         ],
         "type": "object",
         "properties": {
@@ -3282,19 +3152,14 @@
           "createdAt",
           "name",
           "email",
-          "subject",
+          "emailPending",
           "preview",
-          "status",
-          "emailPending"
+          "status"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "createdAt": {
@@ -3326,10 +3191,6 @@
         }
       },
       "CreateInviteRequest": {
-        "required": [
-          "email",
-          "displayName"
-        ],
         "type": "object",
         "properties": {
           "email": {
@@ -3348,7 +3209,6 @@
       },
       "Dashboard": {
         "required": [
-          "displayName",
           "newOrders",
           "ordersThisMonth",
           "newSignups",
@@ -3366,51 +3226,27 @@
             ]
           },
           "newOrders": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "ordersThisMonth": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "newSignups": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "enrolledKids": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "newMessages": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "messagesThisMonth": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "todo": {
@@ -3435,11 +3271,7 @@
             "$ref": "#/components/schemas/SubmissionKind"
           },
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "title": {
@@ -3496,11 +3328,7 @@
             "type": "string"
           },
           "sizeBytes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int64"
           }
         }
@@ -3525,11 +3353,7 @@
             "format": "date-time"
           },
           "sizeBytes": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int64"
           }
         }
@@ -3564,11 +3388,9 @@
             ]
           },
           "status": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
@@ -3639,9 +3461,7 @@
       },
       "InviteInfo": {
         "required": [
-          "email",
-          "displayName",
-          "invitedBy"
+          "email"
         ],
         "type": "object",
         "properties": {
@@ -3690,25 +3510,15 @@
           "updatedAt",
           "parentName",
           "phone",
-          "email",
-          "childFirstName",
-          "childAge",
-          "group",
           "participatedBefore",
-          "message",
           "status",
-          "internalNote",
-          "history",
-          "emailPending"
+          "emailPending",
+          "history"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "createdAt": {
@@ -3738,11 +3548,9 @@
             ]
           },
           "childAge": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
@@ -3784,15 +3592,7 @@
       },
       "KidsSignupRequest": {
         "required": [
-          "parentName",
-          "phone",
-          "email",
-          "childFirstName",
-          "childAge",
-          "participatedBefore",
-          "message",
-          "acceptsDataUse",
-          "website"
+          "acceptsDataUse"
         ],
         "type": "object",
         "properties": {
@@ -3821,11 +3621,9 @@
             ]
           },
           "childAge": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
@@ -3858,23 +3656,14 @@
           "createdAt",
           "parentName",
           "phone",
-          "email",
-          "childFirstName",
-          "childAge",
-          "group",
           "participatedBefore",
-          "message",
-          "status",
-          "emailPending"
+          "emailPending",
+          "status"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "createdAt": {
@@ -3900,11 +3689,9 @@
             ]
           },
           "childAge": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
+              "integer"
             ],
             "format": "int32"
           },
@@ -3963,10 +3750,6 @@
         "required": [
           "state",
           "pending",
-          "failingSince",
-          "lastSuccessAt",
-          "lastCheckAt",
-          "lastError",
           "notifyTo"
         ],
         "type": "object",
@@ -3975,11 +3758,7 @@
             "$ref": "#/components/schemas/MailState"
           },
           "pending": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "failingSince": {
@@ -4015,9 +3794,6 @@
         }
       },
       "MailSettingsRequest": {
-        "required": [
-          "appPassword"
-        ],
         "type": "object",
         "properties": {
           "appPassword": {
@@ -4066,27 +3842,15 @@
             }
           },
           "total": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "pageNumber": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "pageSize": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -4095,18 +3859,13 @@
         "required": [
           "id",
           "email",
-          "displayName",
           "createdAt",
           "expiresAt"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "email": {
@@ -4155,10 +3914,6 @@
         }
       },
       "PushSubscribeRequest": {
-        "required": [
-          "endpoint",
-          "keys"
-        ],
         "type": "object",
         "properties": {
           "endpoint": {
@@ -4214,11 +3969,7 @@
           "ids": {
             "type": "array",
             "items": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           }
@@ -4256,11 +4007,7 @@
       },
       "SaveAnnouncementRequest": {
         "required": [
-          "title",
-          "bodyHtml",
-          "coverFileId",
           "status",
-          "publishAt",
           "showOnHome"
         ],
         "type": "object",
@@ -4301,17 +4048,6 @@
       },
       "SaveBookRequest": {
         "required": [
-          "title",
-          "heading",
-          "blurb",
-          "lead",
-          "paragraphs",
-          "benefits",
-          "closing",
-          "formEyebrow",
-          "formTitle",
-          "coverFileId",
-          "bannerFileId",
           "isAvailable",
           "asksAgeGroup",
           "asksBibleAtHome",
@@ -4489,7 +4225,6 @@
           "services",
           "kidsGroups",
           "kidsPhone",
-          "flyer",
           "books"
         ],
         "type": "object",
@@ -4552,46 +4287,26 @@
             }
           },
           "total": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "pageNumber": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "pageSize": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "counts": {
             "type": "object",
             "additionalProperties": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           },
           "thisMonth": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -4614,46 +4329,26 @@
             }
           },
           "total": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "pageNumber": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "pageSize": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "counts": {
             "type": "object",
             "additionalProperties": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           },
           "thisMonth": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -4676,46 +4371,26 @@
             }
           },
           "total": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "pageNumber": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "pageSize": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "counts": {
             "type": "object",
             "additionalProperties": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
+              "type": "integer",
               "format": "int32"
             }
           },
           "thisMonth": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -4727,11 +4402,7 @@
         "type": "object",
         "properties": {
           "reference": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           }
         }
@@ -4780,11 +4451,7 @@
             "type": "string"
           },
           "recoveryCodesLeft": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int32"
           },
           "recoveryCodes": {
@@ -4805,9 +4472,6 @@
         }
       },
       "UpdateAccountRequest": {
-        "required": [
-          "displayName"
-        ],
         "type": "object",
         "properties": {
           "displayName": {
@@ -4819,12 +4483,6 @@
         }
       },
       "UpdateBookOrderRequest": {
-        "required": [
-          "status",
-          "deliveryMethod",
-          "address",
-          "internalNote"
-        ],
         "type": "object",
         "properties": {
           "status": {
@@ -4884,10 +4542,6 @@
         }
       },
       "UpdateKidsSignupRequest": {
-        "required": [
-          "status",
-          "internalNote"
-        ],
         "type": "object",
         "properties": {
           "status": {
