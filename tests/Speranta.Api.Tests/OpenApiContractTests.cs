@@ -13,14 +13,13 @@ namespace Speranta.Api.Tests;
 /// </summary>
 public sealed class OpenApiContractTests(AppFixture fixture) : AppTest(fixture)
 {
-    // The shared app (AppCollection): a second host on the run's one database file would race
-    // the first one's startup seeding.
-    private SperantaAppFactory _app => App;
+    // The shared app (AppCollection), like every test here: a second host on the run's one
+    // database file would race the first one's startup seeding.
 
     [Fact]
     public async Task The_committed_contract_is_what_the_api_serves()
     {
-        var served = Normalize(await _app.CreateClient().GetStringAsync("/openapi/v1.json"));
+        var served = Normalize(await App.CreateClient().GetStringAsync("/openapi/v1.json"));
         var path = ContractPath();
         var committed = File.Exists(path) ? Normalize(await File.ReadAllTextAsync(path)) : "";
 
@@ -42,7 +41,7 @@ public sealed class OpenApiContractTests(AppFixture fixture) : AppTest(fixture)
     {
         // Typed results (and .Produces) put their responses in the endpoint's metadata; an
         // untyped IResult puts none, and the document then shows a bare 200 with no body.
-        var untyped = _app.Services.GetRequiredService<EndpointDataSource>().Endpoints
+        var untyped = App.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
             .Where(e => e.Metadata.GetMetadata<IHttpMethodMetadata>() is not null
                 && e.Metadata.GetMetadata<MethodInfo>() is not null
@@ -61,7 +60,7 @@ public sealed class OpenApiContractTests(AppFixture fixture) : AppTest(fixture)
     [Fact]
     public async Task The_docs_page_is_served_where_the_document_is()
     {
-        var response = await _app.CreateClient().GetAsync("/docs");
+        var response = await App.CreateClient().GetAsync("/docs");
 
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("text/html", response.Content.Headers.ContentType?.MediaType);
