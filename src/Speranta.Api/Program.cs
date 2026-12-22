@@ -101,7 +101,15 @@ app.Use((context, next) =>
 });
 
 var auth = app.MapGroup("/auth").RequireRateLimiting(RateLimitSetup.AuthPolicy);
-auth.MapIdentityApi<AppUser>();
+auth.MapIdentityApi<AppUser>().Add(endpoint =>
+{
+    // Identity's email-confirmation link: unused here (admins are created confirmed) and the one
+    // untyped endpoint, so it stays out of the contract.
+    if (endpoint is RouteEndpointBuilder { RoutePattern.RawText: { } route } && route.EndsWith("confirmEmail", StringComparison.Ordinal))
+    {
+        endpoint.Metadata.Add(new ExcludeFromDescriptionAttribute());
+    }
+});
 
 app.MapPublicContent();
 app.MapBookPages();
