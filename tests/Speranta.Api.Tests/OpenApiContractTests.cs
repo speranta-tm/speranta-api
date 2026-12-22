@@ -11,11 +11,11 @@ namespace Speranta.Api.Tests;
 /// returns (an untyped <c>Results.Ok(...)</c> documents a 200 with no body, which the site would
 /// then type as nothing).
 /// </summary>
-public sealed class OpenApiContractTests : IClassFixture<SperantaAppFactory>
+public sealed class OpenApiContractTests(AppFixture fixture) : AppTest(fixture)
 {
-    private readonly SperantaAppFactory _app;
-
-    public OpenApiContractTests(SperantaAppFactory app) => _app = app;
+    // The shared app (AppCollection): a second host on the run's one database file would race
+    // the first one's startup seeding.
+    private SperantaAppFactory _app => App;
 
     [Fact]
     public async Task The_committed_contract_is_what_the_api_serves()
