@@ -96,13 +96,13 @@ public sealed record UpdateBookOrderRequest(
 
 public sealed record KidsSignupRow(
     int Id, DateTimeOffset CreatedAt, string ParentName, string Phone, string? Email,
-    string? ChildFirstName, int? ChildAge, string? Group, bool ParticipatedBefore,
+    string? ChildFirstName, int? ChildAge, KidsAgeGroup? Group, bool ParticipatedBefore,
     string? Message, SignupStatus Status,
     bool EmailPending = false);
 
 public sealed record KidsSignupDetail(
     int Id, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string ParentName, string Phone,
-    string? Email, string? ChildFirstName, int? ChildAge, string? Group, bool ParticipatedBefore,
+    string? Email, string? ChildFirstName, int? ChildAge, KidsAgeGroup? Group, bool ParticipatedBefore,
     string? Message, SignupStatus Status, string? InternalNote, IReadOnlyList<ActivityDto> History,
     bool EmailPending = false);
 

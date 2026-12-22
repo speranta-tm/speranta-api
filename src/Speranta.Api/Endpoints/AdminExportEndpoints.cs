@@ -86,10 +86,10 @@ public static class AdminExportEndpoints
         return admin;
     }
 
-    private static string GroupLabel(string? group) => group switch
+    private static string GroupLabel(KidsAgeGroup? group) => group switch
     {
-        "UnderSeven" => "Până la 7 ani",
-        "SevenToFourteen" => "7–14 ani",
+        KidsAgeGroup.UnderSeven => "Până la 7 ani",
+        KidsAgeGroup.SevenToFourteen => "7–14 ani",
         _ => "",
     };
 
