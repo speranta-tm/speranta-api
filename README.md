@@ -106,8 +106,9 @@ dotnet run --project src/Speranta.Api   # http://localhost:5280
 ```
 
 The database is a SQLite file, `src/Speranta.Api/App_Data/speranta.db` in Development, created
-and migrated on the first start. `GET /health` round-trips the database. OpenAPI is at
-`/openapi/v1.json` in Development.
+and migrated on the first start. `GET /health` round-trips the database. The API's docs are at
+`/docs` (locally and on stage: https://api-stage.sperantatm.adventist.ro/docs), its OpenAPI
+document at `/openapi/v1.json`.
 
 A fresh database starts with what the live site showed on 2026-11-08: the six books,
 the service times, the two kids' groups and the kids' phone number.
@@ -126,6 +127,22 @@ the service times, the two kids' groups and the kids' phone number.
 | `Cors:Origins`, `Cors:OriginSuffixes` | browser origins allowed to call the API |
 | `Bootstrap:Admins` | `Email`, `Password`, `DisplayName` per entry; see above |
 | `RateLimits:*` | per-IP limits: global, auth, forms |
+| `OpenApi:Public` | `true` serves `/openapi/v1.json` and `/docs` outside Development (stage sets it; prod doesn't) |
+
+## The contract with the site
+
+[`openapi/v1.json`](openapi/v1.json) is the API's OpenAPI document, committed. `speranta-web`
+generates its TypeScript types from it (`bun run api:types` there), so it is the one description of
+every endpoint, parameter and response the site and the admin rely on.
+
+- **It is kept current by the tests.** `OpenApiContractTests` compares it with what the API serves;
+  when they differ it rewrites the file and fails. Change an endpoint, run `dotnet test`, commit the
+  new `openapi/v1.json`: the PR's diff then shows the contract change. CI fails a PR that forgot.
+- **Every endpoint says what it returns.** Use `TypedResults`, with `Results<Ok<T>, NotFound, …>` as
+  the lambda's return type when there is more than one outcome, never an untyped `Results.Ok(...)`;
+  a file or a redirect adds `.Produces(...)`. A test refuses an endpoint that declares nothing.
+- Non-nullable properties are `required` in the schema and nullable ones optional and `null`-able;
+  numbers are documented as numbers (`Setup/OpenApiSetup.cs`).
 
 ## Database
 

@@ -15,12 +15,12 @@ public sealed class UnitTests
         Assert.Equal(expected, Slug.From(title));
 
     [Theory]
-    [InlineData(0, "UnderSeven")]
-    [InlineData(6, "UnderSeven")]
-    [InlineData(7, "SevenToFourteen")]
-    [InlineData(14, "SevenToFourteen")]
+    [InlineData(0, KidsAgeGroup.UnderSeven)]
+    [InlineData(6, KidsAgeGroup.UnderSeven)]
+    [InlineData(7, KidsAgeGroup.SevenToFourteen)]
+    [InlineData(14, KidsAgeGroup.SevenToFourteen)]
     [InlineData(15, null)]
-    public void Kids_fall_into_the_sites_two_groups(int age, string? group) =>
+    public void Kids_fall_into_the_sites_two_groups(int age, KidsAgeGroup? group) =>
         Assert.Equal(group, KidsAge.GroupFor(age));
 
     [Fact]

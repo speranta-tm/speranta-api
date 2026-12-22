@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using System.Security.Claims;
 
 namespace Speranta.Api.Endpoints;
@@ -20,6 +21,6 @@ public static class CreatedAt
     /// <c>Results.Created</c> with a literal path ignores PathBase; behind a proxy that
     /// serves the API under a sub-path the Location header would point one level up.
     /// </summary>
-    public static IResult Path(HttpContext context, string path, object? value) =>
-        Results.Created(context.Request.PathBase.Add(path).Value, value);
+    public static Created<T> Path<T>(HttpContext context, string path, T value) =>
+        TypedResults.Created(context.Request.PathBase.Add(path).Value, value);
 }

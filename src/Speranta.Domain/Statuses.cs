@@ -40,6 +40,13 @@ public enum DeliveryMethod
     Pickup,
 }
 
+/// <summary>The site's two kids' groups (<see cref="KidsAge.GroupFor"/>).</summary>
+public enum KidsAgeGroup
+{
+    UnderSeven,
+    SevenToFourteen,
+}
+
 /// <summary>The age brackets the old WordPress form offered, unchanged.</summary>
 public enum AgeGroup
 {

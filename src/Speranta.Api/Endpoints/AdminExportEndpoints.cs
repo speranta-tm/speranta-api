@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Speranta.Api.Contracts;
@@ -47,6 +48,7 @@ public static class AdminExportEndpoints
 
             return File(csv, "comenzi-carti", clock);
         })
+            .Produces(StatusCodes.Status200OK, contentType: "text/csv")
             .WithSummary("Book orders as CSV, with the list's filter.");
 
         admin.MapGet("/kids-signups.csv", async (
@@ -78,26 +80,27 @@ public static class AdminExportEndpoints
 
             return File(csv, "inscrieri-copii", clock);
         })
+            .Produces(StatusCodes.Status200OK, contentType: "text/csv")
             .WithSummary("Kids' sign-ups as CSV, with the list's filter.");
 
         return admin;
     }
 
-    private static string GroupLabel(string? group) => group switch
+    private static string GroupLabel(KidsAgeGroup? group) => group switch
     {
-        "UnderSeven" => "Până la 7 ani",
-        "SevenToFourteen" => "7–14 ani",
+        KidsAgeGroup.UnderSeven => "Până la 7 ani",
+        KidsAgeGroup.SevenToFourteen => "7–14 ani",
         _ => "",
     };
 
     private static string Local(DateTimeOffset at) =>
         TimeZoneInfo.ConvertTime(at, LocalTime.Zone).ToString("yyyy-MM-dd HH:mm");
 
-    private static IResult File(string csv, string name, TimeProvider clock)
+    private static FileContentHttpResult File(string csv, string name, TimeProvider clock)
     {
         var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv)).ToArray();
         var day = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), LocalTime.Zone).ToString("yyyy-MM-dd");
-        return Results.File(bytes, "text/csv; charset=utf-8", $"{name}-{day}.csv");
+        return TypedResults.File(bytes, "text/csv; charset=utf-8", $"{name}-{day}.csv");
     }
 
     internal static string Build(string[] headers, IEnumerable<string[]> rows)

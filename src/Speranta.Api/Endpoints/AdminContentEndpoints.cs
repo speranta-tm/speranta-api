@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Speranta.Api.Contracts;
@@ -23,18 +24,18 @@ public static class AdminContentEndpoints
                 .ThenByDescending(a => a.PublishAt ?? a.UpdatedAt)
                 .ToListAsync(ct);
 
-            return Results.Ok(rows.Select(a => new AdminAnnouncementRow(
+            return TypedResults.Ok(rows.Select(a => new AdminAnnouncementRow(
                 a.Id, a.Slug, a.Title, a.Status, a.PublishAt, IsLive(a, now),
                 a.CoverFileId is { } f ? FileStorage.UrlFor(f) : null, a.UpdatedAt)));
         })
             .WithSummary("Every announcement: drafts first, then by publish date.");
 
-        admin.MapGet("/announcements/{id:int}", async (int id, SperantaDbContext db, CancellationToken ct) =>
+        admin.MapGet("/announcements/{id:int}", async Task<Results<Ok<AdminAnnouncement>, NotFound>> (int id, SperantaDbContext db, CancellationToken ct) =>
             await db.Announcements.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id, ct) is { } a
-                ? Results.Ok(ToAdmin(a))
-                : Results.NotFound());
+                ? TypedResults.Ok(ToAdmin(a))
+                : TypedResults.NotFound());
 
-        admin.MapPost("/announcements", async (
+        admin.MapPost("/announcements", async Task<Results<Created<AdminAnnouncement>, ValidationProblem>> (
             [FromBody] SaveAnnouncementRequest req, SperantaDbContext db, TimeProvider clock, HttpContext http,
             CancellationToken ct) =>
         {
@@ -52,14 +53,14 @@ public static class AdminContentEndpoints
         })
             .WithSummary("Create an announcement (a draft, or published/scheduled straight away).");
 
-        admin.MapPut("/announcements/{id:int}", async (
+        admin.MapPut("/announcements/{id:int}", async Task<Results<Ok<AdminAnnouncement>, NotFound, ValidationProblem>> (
             int id, [FromBody] SaveAnnouncementRequest req, SperantaDbContext db, TimeProvider clock,
             CancellationToken ct) =>
         {
             var a = await db.Announcements.FirstOrDefaultAsync(x => x.Id == id, ct);
             if (a is null)
             {
-                return Results.NotFound();
+                return TypedResults.NotFound();
             }
 
             if (await Apply(a, req, db, clock.GetUtcNow(), ct) is { } problem)
@@ -68,21 +69,21 @@ public static class AdminContentEndpoints
             }
 
             await db.SaveChangesAsync(ct);
-            return Results.Ok(ToAdmin(a));
+            return TypedResults.Ok(ToAdmin(a));
         })
             .WithSummary("Save the whole editor state; this is also what autosave sends.");
 
-        admin.MapDelete("/announcements/{id:int}", async (int id, SperantaDbContext db, CancellationToken ct) =>
+        admin.MapDelete("/announcements/{id:int}", async Task<Results<NoContent, NotFound>> (int id, SperantaDbContext db, CancellationToken ct) =>
             await db.Announcements.Where(a => a.Id == id).ExecuteDeleteAsync(ct) == 0
-                ? Results.NotFound()
-                : Results.NoContent());
+                ? TypedResults.NotFound()
+                : TypedResults.NoContent());
 
-        admin.MapPost("/files/images", async (
+        admin.MapPost("/files/images", async Task<Results<Created<FileDto>, ValidationProblem>> (
             IFormFile file, FileStorage storage, HttpContext http, CancellationToken ct) =>
         {
             var (stored, error) = await storage.SaveAsync(file, UploadKind.Image, ct);
             return stored is null
-                ? Results.ValidationProblem(new Dictionary<string, string[]> { ["file"] = [error!] })
+                ? TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["file"] = [error!] })
                 : CreatedAt.Path(http, FileStorage.UrlFor(stored.Id), ToDto(stored));
         })
             .DisableAntiforgery() // bearer tokens, not cookies: there is no ambient credential to forge
@@ -92,10 +93,10 @@ public static class AdminContentEndpoints
         admin.MapGet("/schedule", async (SperantaDbContext db, CancellationToken ct) =>
         {
             var site = await PublicEndpoints.SiteInfoAsync(db, ct);
-            return Results.Ok(new ScheduleDto(site.Services, site.KidsGroups, site.KidsPhone));
+            return TypedResults.Ok(new ScheduleDto(site.Services, site.KidsGroups, site.KidsPhone));
         });
 
-        admin.MapPut("/schedule", async ([FromBody] ScheduleDto req, SperantaDbContext db, CancellationToken ct) =>
+        admin.MapPut("/schedule", async Task<Results<Ok<ScheduleDto>, ValidationProblem>> ([FromBody] ScheduleDto req, SperantaDbContext db, CancellationToken ct) =>
         {
             var v = new Validation();
 
@@ -148,25 +149,25 @@ public static class AdminContentEndpoints
             await tx.CommitAsync(ct);
 
             var site = await PublicEndpoints.SiteInfoAsync(db, ct);
-            return Results.Ok(new ScheduleDto(site.Services, site.KidsGroups, site.KidsPhone));
+            return TypedResults.Ok(new ScheduleDto(site.Services, site.KidsGroups, site.KidsPhone));
         })
             .WithSummary("Replace the service times, the kids' groups and the kids' phone number.");
 
         // ---- Flyer ---------------------------------------------------------------
-        admin.MapGet("/flyer", async (SperantaDbContext db, CancellationToken ct) =>
+        admin.MapGet("/flyer", async Task<Results<Ok<AdminFlyer>, NoContent>> (SperantaDbContext db, CancellationToken ct) =>
         {
             var s = await db.Settings.AsNoTracking().Include(x => x.FlyerFile).FirstAsync(ct);
             return s.FlyerFile is { } f
-                ? Results.Ok(new AdminFlyer(FileStorage.UrlFor(f.Id), f.FileName, f.CreatedAt, f.SizeBytes, s.FlyerDownloads))
-                : Results.NoContent();
+                ? TypedResults.Ok(new AdminFlyer(FileStorage.UrlFor(f.Id), f.FileName, f.CreatedAt, f.SizeBytes, s.FlyerDownloads))
+                : TypedResults.NoContent();
         });
 
-        admin.MapPost("/flyer", async (IFormFile file, FileStorage storage, SperantaDbContext db, CancellationToken ct) =>
+        admin.MapPost("/flyer", async Task<Results<Ok<AdminFlyer>, ValidationProblem>> (IFormFile file, FileStorage storage, SperantaDbContext db, CancellationToken ct) =>
         {
             var (stored, error) = await storage.SaveAsync(file, UploadKind.Pdf, ct);
             if (stored is null)
             {
-                return Results.ValidationProblem(new Dictionary<string, string[]> { ["file"] = [error!] });
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["file"] = [error!] });
             }
 
             var settings = await db.Settings.FirstAsync(ct);
@@ -174,7 +175,7 @@ public static class AdminContentEndpoints
             settings.FlyerDownloads = 0;
             await db.SaveChangesAsync(ct);
 
-            return Results.Ok(new AdminFlyer(
+            return TypedResults.Ok(new AdminFlyer(
                 FileStorage.UrlFor(stored.Id), stored.FileName, stored.CreatedAt, stored.SizeBytes, 0));
         })
             .DisableAntiforgery()
@@ -182,24 +183,24 @@ public static class AdminContentEndpoints
 
         // ---- Books ---------------------------------------------------------------
         admin.MapGet("/books", async (SperantaDbContext db, TimeProvider clock, CancellationToken ct) =>
-            Results.Ok(await AdminBooks(db, clock, ct)));
+            TypedResults.Ok(await AdminBooks(db, clock, ct)));
 
-        admin.MapPatch("/books/{id:int}", async (
+        admin.MapPatch("/books/{id:int}", async Task<Results<Ok<List<AdminBook>>, NotFound>> (
             int id, [FromBody] UpdateBookRequest req, SperantaDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             var updated = await db.Books.Where(b => b.Id == id)
                 .ExecuteUpdateAsync(b => b.SetProperty(x => x.IsAvailable, req.IsAvailable), ct);
-            return updated == 0 ? Results.NotFound() : Results.Ok(await AdminBooks(db, clock, ct));
+            return updated == 0 ? TypedResults.NotFound() : TypedResults.Ok(await AdminBooks(db, clock, ct));
         })
             .WithSummary("Switch a book on or off. Off shows 'Stoc epuizat' and refuses new orders.");
 
-        admin.MapPut("/books/order", async (
+        admin.MapPut("/books/order", async Task<Results<Ok<List<AdminBook>>, ValidationProblem>> (
             [FromBody] ReorderBooksRequest req, SperantaDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             var books = await db.Books.ToListAsync(ct);
             if (req.Ids.Count != books.Count || !books.All(b => req.Ids.Contains(b.Id)))
             {
-                return Results.ValidationProblem(new Dictionary<string, string[]>
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
                 {
                     ["ids"] = ["Trimiteți fiecare carte exact o dată."],
                 });
@@ -211,14 +212,14 @@ public static class AdminContentEndpoints
             }
 
             await db.SaveChangesAsync(ct);
-            return Results.Ok(await AdminBooks(db, clock, ct));
+            return TypedResults.Ok(await AdminBooks(db, clock, ct));
         })
             .WithSummary("Set the order the books appear in on the site.");
 
         return admin;
     }
 
-    private static async Task<IResult?> Apply(
+    private static async Task<ValidationProblem?> Apply(
         Announcement a, SaveAnnouncementRequest req, SperantaDbContext db, DateTimeOffset now, CancellationToken ct)
     {
         var v = new Validation();

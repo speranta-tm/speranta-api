@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Speranta.Api.Contracts;
@@ -20,13 +21,13 @@ public static class FormEndpoints
     {
         var forms = app.MapGroup("/forms").RequireRateLimiting(RateLimitSetup.FormPolicy);
 
-        forms.MapPost("/book-orders", async (
+        forms.MapPost("/book-orders", async Task<Results<Ok<SubmissionReceipt>, ValidationProblem>> (
             [FromBody] BookOrderRequest req, SperantaDbContext db, Notifications notify, IPushNotifier push,
             TimeProvider clock, CancellationToken ct) =>
         {
             if (IsBot(req.Website))
             {
-                return Results.Ok(new SubmissionReceipt(0));
+                return TypedResults.Ok(new SubmissionReceipt(0));
             }
 
             var v = new Validation();
@@ -100,17 +101,17 @@ public static class FormEndpoints
             await notify.NewBookOrderAsync(order, book, ct);
             push.Notify(new PushMessage($"Comandă nouă: {book.Title}", $"{order.FullName} · {order.Phone}",
                 $"/admin/comenzi/{order.Id}"));
-            return Results.Ok(new SubmissionReceipt(order.Id));
+            return TypedResults.Ok(new SubmissionReceipt(order.Id));
         })
             .WithSummary("Order a free book (Timișoara and nearby only).");
 
-        forms.MapPost("/kids-signups", async (
+        forms.MapPost("/kids-signups", async Task<Results<Ok<SubmissionReceipt>, ValidationProblem>> (
             [FromBody] KidsSignupRequest req, SperantaDbContext db, Notifications notify, IPushNotifier push,
             TimeProvider clock, CancellationToken ct) =>
         {
             if (IsBot(req.Website))
             {
-                return Results.Ok(new SubmissionReceipt(0));
+                return TypedResults.Ok(new SubmissionReceipt(0));
             }
 
             var v = new Validation();
@@ -159,17 +160,17 @@ public static class FormEndpoints
             await notify.NewKidsSignupAsync(signup, ct);
             push.Notify(new PushMessage("Înscriere nouă la activitățile pentru copii",
                 $"{signup.ParentName} · {signup.Phone}", $"/admin/inscrieri/{signup.Id}"));
-            return Results.Ok(new SubmissionReceipt(signup.Id));
+            return TypedResults.Ok(new SubmissionReceipt(signup.Id));
         })
             .WithSummary("Sign a child up for the Saturday Bible activities.");
 
-        forms.MapPost("/contact", async (
+        forms.MapPost("/contact", async Task<Results<Ok<SubmissionReceipt>, ValidationProblem>> (
             [FromBody] ContactMessageRequest req, SperantaDbContext db, Notifications notify, IPushNotifier push,
             TimeProvider clock, CancellationToken ct) =>
         {
             if (IsBot(req.Website))
             {
-                return Results.Ok(new SubmissionReceipt(0));
+                return TypedResults.Ok(new SubmissionReceipt(0));
             }
 
             var v = new Validation();
@@ -205,7 +206,7 @@ public static class FormEndpoints
             await notify.NewContactMessageAsync(message, ct);
             push.Notify(new PushMessage("Mesaj nou de pe site", message.Subject ?? message.Email,
                 $"/admin/mesaje/{message.Id}"));
-            return Results.Ok(new SubmissionReceipt(message.Id));
+            return TypedResults.Ok(new SubmissionReceipt(message.Id));
         })
             .WithSummary("Send the church a message.");
 

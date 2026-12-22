@@ -45,11 +45,11 @@ public static class Slug
 public static class KidsAge
 {
     /// <summary>The site's two groups: under 7, and 7 to 14. Null outside both or unknown.</summary>
-    public static string? GroupFor(int? age) => age switch
+    public static KidsAgeGroup? GroupFor(int? age) => age switch
     {
         null => null,
-        < 7 => "UnderSeven",
-        <= 14 => "SevenToFourteen",
+        < 7 => KidsAgeGroup.UnderSeven,
+        <= 14 => KidsAgeGroup.SevenToFourteen,
         _ => null,
     };
 }

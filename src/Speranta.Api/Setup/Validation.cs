@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using System.Net.Mail;
 using System.Text.RegularExpressions;
 
@@ -14,7 +15,7 @@ public sealed partial class Validation
 
     public bool IsValid => _errors.Count == 0;
 
-    public IResult Problem() => Results.ValidationProblem(_errors);
+    public ValidationProblem Problem() => TypedResults.ValidationProblem(_errors);
 
     public void Add(string field, string message) => _errors.TryAdd(field, [message]);
 
