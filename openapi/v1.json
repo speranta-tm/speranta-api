@@ -6,184 +6,10 @@
     "version": "v1"
   },
   "paths": {
-    "/site": {
-      "get": {
-        "tags": [
-          "Speranta.Api"
-        ],
-        "summary": "Schedule, kids' groups, the current flyer and the book list, for the header, footer and pages.",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SiteInfo"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/announcements": {
-      "get": {
-        "tags": [
-          "Speranta.Api"
-        ],
-        "summary": "Published announcements, newest first. home=true keeps the ones marked for the home page.",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "pageSize",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "home",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PageOfAnnouncementSummary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/announcements/{slug}": {
-      "get": {
-        "tags": [
-          "Speranta.Api"
-        ],
-        "summary": "One published announcement. Drafts and scheduled ones are 404 here.",
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AnnouncementDetail"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          }
-        }
-      }
-    },
-    "/files/{id}": {
-      "get": {
-        "tags": [
-          "Speranta.Api"
-        ],
-        "summary": "An uploaded file (announcement cover, flyer). Immutable: a new upload gets a new id.",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "404": {
-            "description": "Not Found"
-          },
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/flyer": {
-      "get": {
-        "tags": [
-          "Speranta.Api"
-        ],
-        "summary": "Redirects to the current monthly flyer and counts the download.",
-        "responses": {
-          "404": {
-            "description": "Not Found"
-          },
-          "302": {
-            "description": "Found"
-          }
-        }
-      }
-    },
-    "/books/{slug}": {
-      "get": {
-        "tags": [
-          "Speranta.Api"
-        ],
-        "summary": "One book's page. Covers are null for the launch books, whose images ship with the web client.",
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BookPage"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          }
-        }
-      }
-    },
     "/": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Service"
         ],
         "summary": "What answers here, and where its health check is.",
         "responses": {
@@ -203,7 +29,7 @@
     "/auth/register": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Auth"
         ],
         "requestBody": {
           "content": {
@@ -235,7 +61,7 @@
     "/auth/login": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Auth"
         ],
         "parameters": [
           {
@@ -280,7 +106,7 @@
     "/auth/refresh": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Auth"
         ],
         "requestBody": {
           "content": {
@@ -309,7 +135,7 @@
     "/auth/resendConfirmationEmail": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Auth"
         ],
         "requestBody": {
           "content": {
@@ -341,7 +167,7 @@
     "/auth/forgotPassword": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Auth"
         ],
         "requestBody": {
           "content": {
@@ -373,7 +199,7 @@
     "/auth/resetPassword": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Auth"
         ],
         "requestBody": {
           "content": {
@@ -405,7 +231,7 @@
     "/auth/manage/2fa": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Auth"
         ],
         "requestBody": {
           "content": {
@@ -447,7 +273,7 @@
     "/auth/manage/info": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Auth"
         ],
         "responses": {
           "200": {
@@ -477,7 +303,7 @@
       },
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Auth"
         ],
         "requestBody": {
           "content": {
@@ -516,10 +342,184 @@
         }
       }
     },
+    "/site": {
+      "get": {
+        "tags": [
+          "Site"
+        ],
+        "summary": "Schedule, kids' groups, the current flyer and the book list, for the header, footer and pages.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/announcements": {
+      "get": {
+        "tags": [
+          "Site"
+        ],
+        "summary": "Published announcements, newest first. home=true keeps the ones marked for the home page.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "home",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfAnnouncementSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/announcements/{slug}": {
+      "get": {
+        "tags": [
+          "Site"
+        ],
+        "summary": "One published announcement. Drafts and scheduled ones are 404 here.",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/files/{id}": {
+      "get": {
+        "tags": [
+          "Site"
+        ],
+        "summary": "An uploaded file (announcement cover, flyer). Immutable: a new upload gets a new id.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/flyer": {
+      "get": {
+        "tags": [
+          "Site"
+        ],
+        "summary": "Redirects to the current monthly flyer and counts the download.",
+        "responses": {
+          "404": {
+            "description": "Not Found"
+          },
+          "302": {
+            "description": "Found"
+          }
+        }
+      }
+    },
+    "/books/{slug}": {
+      "get": {
+        "tags": [
+          "Site"
+        ],
+        "summary": "One book's page. Covers are null for the launch books, whose images ship with the web client.",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/forms/book-orders": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Forms"
         ],
         "summary": "Order a free book (Timișoara and nearby only).",
         "requestBody": {
@@ -559,7 +559,7 @@
     "/forms/kids-signups": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Forms"
         ],
         "summary": "Sign a child up for the Saturday Bible activities.",
         "requestBody": {
@@ -599,7 +599,7 @@
     "/forms/contact": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Forms"
         ],
         "summary": "Send the church a message.",
         "requestBody": {
@@ -639,7 +639,7 @@
     "/invites/{token}": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Invitations"
         ],
         "summary": "Who the invitation is for. 404 when it is unknown, used or expired.",
         "parameters": [
@@ -672,7 +672,7 @@
     "/invites/{token}/accept": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Invitations"
         ],
         "summary": "Accept an invitation: creates the admin account. Sign in with /auth/login afterwards.",
         "parameters": [
@@ -725,7 +725,7 @@
     "/admin/me": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: account"
         ],
         "responses": {
           "200": {
@@ -745,7 +745,7 @@
       },
       "patch": {
         "tags": [
-          "Speranta.Api"
+          "Admin: account"
         ],
         "requestBody": {
           "content": {
@@ -787,7 +787,7 @@
     "/admin/dashboard": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: submissions"
         ],
         "summary": "Counts for the dashboard cards and the 'De făcut' list (everything still New).",
         "responses": {
@@ -807,7 +807,7 @@
     "/admin/book-orders": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: submissions"
         ],
         "summary": "Book orders, newest first; filter by status, search name or phone.",
         "parameters": [
@@ -859,7 +859,7 @@
     "/admin/book-orders/{id}": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: submissions"
         ],
         "parameters": [
           {
@@ -891,7 +891,7 @@
       },
       "patch": {
         "tags": [
-          "Speranta.Api"
+          "Admin: submissions"
         ],
         "summary": "Change an order's status, delivery method, address or internal note.",
         "parameters": [
@@ -946,7 +946,7 @@
     "/admin/kids-signups": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: submissions"
         ],
         "summary": "Kids' sign-ups, newest first.",
         "parameters": [
@@ -998,7 +998,7 @@
     "/admin/kids-signups/{id}": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: submissions"
         ],
         "parameters": [
           {
@@ -1030,7 +1030,7 @@
       },
       "patch": {
         "tags": [
-          "Speranta.Api"
+          "Admin: submissions"
         ],
         "parameters": [
           {
@@ -1084,7 +1084,7 @@
     "/admin/messages": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: submissions"
         ],
         "summary": "Contact messages, newest first.",
         "parameters": [
@@ -1136,7 +1136,7 @@
     "/admin/messages/{id}": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: submissions"
         ],
         "parameters": [
           {
@@ -1168,7 +1168,7 @@
       },
       "patch": {
         "tags": [
-          "Speranta.Api"
+          "Admin: submissions"
         ],
         "parameters": [
           {
@@ -1212,7 +1212,7 @@
     "/admin/announcements": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "summary": "Every announcement: drafts first, then by publish date.",
         "responses": {
@@ -1233,7 +1233,7 @@
       },
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "summary": "Create an announcement (a draft, or published/scheduled straight away).",
         "requestBody": {
@@ -1273,7 +1273,7 @@
     "/admin/announcements/{id}": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "parameters": [
           {
@@ -1305,7 +1305,7 @@
       },
       "put": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "summary": "Save the whole editor state; this is also what autosave sends.",
         "parameters": [
@@ -1358,7 +1358,7 @@
       },
       "delete": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "parameters": [
           {
@@ -1385,7 +1385,7 @@
     "/admin/files/images": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "summary": "Upload an announcement cover (JPG, PNG or WebP, up to 5 MB).",
         "requestBody": {
@@ -1433,7 +1433,7 @@
     "/admin/schedule": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "responses": {
           "200": {
@@ -1450,7 +1450,7 @@
       },
       "put": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "summary": "Replace the service times, the kids' groups and the kids' phone number.",
         "requestBody": {
@@ -1490,7 +1490,7 @@
     "/admin/flyer": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "responses": {
           "200": {
@@ -1510,7 +1510,7 @@
       },
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "summary": "Upload this month's flyer (PDF, up to 20 MB). The site's button switches to it at once.",
         "requestBody": {
@@ -1558,7 +1558,7 @@
     "/admin/books": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "responses": {
           "200": {
@@ -1578,7 +1578,7 @@
       },
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Admin: books"
         ],
         "summary": "Add a book. Its page appears at /carti-gratuite/{slug}, last in the list.",
         "requestBody": {
@@ -1618,7 +1618,7 @@
     "/admin/books/{id}": {
       "patch": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "summary": "Switch a book on or off. Off shows 'Stoc epuizat' and refuses new orders.",
         "parameters": [
@@ -1664,7 +1664,7 @@
       },
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: books"
         ],
         "parameters": [
           {
@@ -1696,7 +1696,7 @@
       },
       "put": {
         "tags": [
-          "Speranta.Api"
+          "Admin: books"
         ],
         "summary": "Edit a book's page and its order form. The address (slug) does not change.",
         "parameters": [
@@ -1749,7 +1749,7 @@
       },
       "delete": {
         "tags": [
-          "Speranta.Api"
+          "Admin: books"
         ],
         "summary": "Delete a book that has never been ordered.",
         "parameters": [
@@ -1787,7 +1787,7 @@
     "/admin/books/order": {
       "put": {
         "tags": [
-          "Speranta.Api"
+          "Admin: content"
         ],
         "summary": "Set the order the books appear in on the site.",
         "requestBody": {
@@ -1830,7 +1830,7 @@
     "/admin/admins": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: administrators"
         ],
         "responses": {
           "200": {
@@ -1849,7 +1849,7 @@
     "/admin/admins/invites": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Admin: administrators"
         ],
         "summary": "Invite someone by email. The link is valid 7 days.",
         "requestBody": {
@@ -1889,7 +1889,7 @@
     "/admin/admins/invites/{id}": {
       "delete": {
         "tags": [
-          "Speranta.Api"
+          "Admin: administrators"
         ],
         "summary": "Withdraw an invitation that has not been accepted.",
         "parameters": [
@@ -1917,7 +1917,7 @@
     "/admin/admins/{id}": {
       "delete": {
         "tags": [
-          "Speranta.Api"
+          "Admin: administrators"
         ],
         "summary": "Remove an administrator (not yourself).",
         "parameters": [
@@ -1954,7 +1954,7 @@
     "/admin/mail-status": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: email"
         ],
         "summary": "Is email getting out? Drives the warning banner shown on every admin page.",
         "responses": {
@@ -1974,7 +1974,7 @@
     "/admin/mail-status/check": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Admin: email"
         ],
         "summary": "Check the mailbox now and, if it works, send everything that is waiting.",
         "responses": {
@@ -1994,7 +1994,7 @@
     "/admin/mail-status/test": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Admin: email"
         ],
         "summary": "Send a test email to the notification address now.",
         "responses": {
@@ -2014,7 +2014,7 @@
     "/admin/mail-settings": {
       "put": {
         "tags": [
-          "Speranta.Api"
+          "Admin: email"
         ],
         "summary": "Save a new Gmail app password (encrypted), check it, and send what is waiting.",
         "requestBody": {
@@ -2054,7 +2054,7 @@
     "/admin/push/key": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: alerts"
         ],
         "summary": "The public key a browser needs to subscribe to alerts.",
         "responses": {
@@ -2077,7 +2077,7 @@
     "/admin/push/subscriptions": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Admin: alerts"
         ],
         "summary": "Turn alerts on for this browser or phone.",
         "requestBody": {
@@ -2108,7 +2108,7 @@
       },
       "delete": {
         "tags": [
-          "Speranta.Api"
+          "Admin: alerts"
         ],
         "summary": "Turn alerts off for this browser or phone.",
         "parameters": [
@@ -2131,7 +2131,7 @@
     "/admin/push/test": {
       "post": {
         "tags": [
-          "Speranta.Api"
+          "Admin: alerts"
         ],
         "summary": "Send a test alert to the signed-in admin's devices.",
         "responses": {
@@ -2144,7 +2144,7 @@
     "/admin/book-orders.csv": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: exports"
         ],
         "summary": "Book orders as CSV, with the list's filter.",
         "parameters": [
@@ -2173,7 +2173,7 @@
     "/admin/kids-signups.csv": {
       "get": {
         "tags": [
-          "Speranta.Api"
+          "Admin: exports"
         ],
         "summary": "Kids' sign-ups as CSV, with the list's filter.",
         "parameters": [
@@ -4707,7 +4707,43 @@
   },
   "tags": [
     {
-      "name": "Speranta.Api"
+      "name": "Service"
+    },
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Site"
+    },
+    {
+      "name": "Forms"
+    },
+    {
+      "name": "Invitations"
+    },
+    {
+      "name": "Admin: account"
+    },
+    {
+      "name": "Admin: submissions"
+    },
+    {
+      "name": "Admin: content"
+    },
+    {
+      "name": "Admin: books"
+    },
+    {
+      "name": "Admin: administrators"
+    },
+    {
+      "name": "Admin: email"
+    },
+    {
+      "name": "Admin: alerts"
+    },
+    {
+      "name": "Admin: exports"
     }
   ]
 }
