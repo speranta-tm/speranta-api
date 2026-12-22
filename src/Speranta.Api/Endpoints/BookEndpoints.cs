@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Speranta.Api.Setup;
@@ -32,12 +33,12 @@ public static class BookEndpoints
 {
     public static IEndpointRouteBuilder MapBookPages(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/books/{slug}", async (string slug, SperantaDbContext db, CancellationToken ct) =>
+        app.MapGet("/books/{slug}", async Task<Results<Ok<BookPage>, NotFound>> (string slug, SperantaDbContext db, CancellationToken ct) =>
             await db.Books.AsNoTracking().FirstOrDefaultAsync(b => b.Slug == slug, ct) is { } b
-                ? Results.Ok(new BookPage(b.Slug, b.Title, b.Heading ?? b.Title, b.Blurb, b.Lead, b.Paragraphs, b.Benefits,
+                ? TypedResults.Ok(new BookPage(b.Slug, b.Title, b.Heading ?? b.Title, b.Blurb, b.Lead, b.Paragraphs, b.Benefits,
                     b.Closing, b.FormEyebrow, b.FormTitle, Url(b.CoverFileId), Url(b.BannerFileId ?? b.CoverFileId),
                     b.IsAvailable, b.AsksAgeGroup, b.AsksBibleAtHome, b.AllowsPickup, b.IsForChildren))
-                : Results.NotFound())
+                : TypedResults.NotFound())
             .WithSummary("One book's page. Covers are null for the launch books, whose images ship with the web client.");
 
         return app;
@@ -45,10 +46,10 @@ public static class BookEndpoints
 
     public static RouteGroupBuilder MapAdminBookEditor(this RouteGroupBuilder admin)
     {
-        admin.MapGet("/books/{id:int}", async (int id, SperantaDbContext db, CancellationToken ct) =>
-            await Detail(db, id, ct) is { } d ? Results.Ok(d) : Results.NotFound());
+        admin.MapGet("/books/{id:int}", async Task<Results<Ok<AdminBookDetail>, NotFound>> (int id, SperantaDbContext db, CancellationToken ct) =>
+            await Detail(db, id, ct) is { } d ? TypedResults.Ok(d) : TypedResults.NotFound());
 
-        admin.MapPost("/books", async ([FromBody] SaveBookRequest req, SperantaDbContext db, HttpContext http, CancellationToken ct) =>
+        admin.MapPost("/books", async Task<Results<Created<AdminBookDetail>, ValidationProblem>> ([FromBody] SaveBookRequest req, SperantaDbContext db, HttpContext http, CancellationToken ct) =>
         {
             var book = new Book { Slug = "", Title = "" };
             if (await Apply(book, req, db, isNew: true, ct) is { } problem)
@@ -60,16 +61,16 @@ public static class BookEndpoints
             book.SortOrder = (await db.Books.MaxAsync(b => (int?)b.SortOrder, ct) ?? 0) + 1;
             db.Books.Add(book);
             await db.SaveChangesAsync(ct);
-            return CreatedAt.Path(http, $"/admin/books/{book.Id}", await Detail(db, book.Id, ct));
+            return CreatedAt.Path(http, $"/admin/books/{book.Id}", (await Detail(db, book.Id, ct))!);
         })
             .WithSummary("Add a book. Its page appears at /carti-gratuite/{slug}, last in the list.");
 
-        admin.MapPut("/books/{id:int}", async (int id, [FromBody] SaveBookRequest req, SperantaDbContext db, CancellationToken ct) =>
+        admin.MapPut("/books/{id:int}", async Task<Results<Ok<AdminBookDetail>, NotFound, ValidationProblem>> (int id, [FromBody] SaveBookRequest req, SperantaDbContext db, CancellationToken ct) =>
         {
             var book = await db.Books.FirstOrDefaultAsync(b => b.Id == id, ct);
             if (book is null)
             {
-                return Results.NotFound();
+                return TypedResults.NotFound();
             }
 
             // The address stays as it was: links to the book are already out there.
@@ -79,22 +80,22 @@ public static class BookEndpoints
             }
 
             await db.SaveChangesAsync(ct);
-            return Results.Ok(await Detail(db, id, ct));
+            return TypedResults.Ok((await Detail(db, id, ct))!);
         })
             .WithSummary("Edit a book's page and its order form. The address (slug) does not change.");
 
-        admin.MapDelete("/books/{id:int}", async (int id, SperantaDbContext db, CancellationToken ct) =>
+        admin.MapDelete("/books/{id:int}", async Task<Results<NoContent, NotFound, ValidationProblem>> (int id, SperantaDbContext db, CancellationToken ct) =>
         {
             var book = await db.Books.FirstOrDefaultAsync(b => b.Id == id, ct);
             if (book is null)
             {
-                return Results.NotFound();
+                return TypedResults.NotFound();
             }
 
             // Orders keep pointing at their book; removing it would lose what was ordered.
             if (await db.BookOrders.AnyAsync(o => o.BookId == id, ct))
             {
-                return Results.ValidationProblem(new Dictionary<string, string[]>
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
                 {
                     ["id"] = ["Cartea are deja comenzi, așa că nu se poate șterge. Oprește-o: pe site apare „Stoc epuizat”."],
                 });
@@ -102,7 +103,7 @@ public static class BookEndpoints
 
             db.Books.Remove(book);
             await db.SaveChangesAsync(ct);
-            return Results.NoContent();
+            return TypedResults.NoContent();
         })
             .WithSummary("Delete a book that has never been ordered.");
 
@@ -125,7 +126,7 @@ public static class BookEndpoints
             b.IsAvailable, b.AsksAgeGroup, b.AsksBibleAtHome, b.AllowsPickup, b.IsForChildren, orders);
     }
 
-    private static async Task<IResult?> Apply(Book book, SaveBookRequest req, SperantaDbContext db, bool isNew, CancellationToken ct)
+    private static async Task<ValidationProblem?> Apply(Book book, SaveBookRequest req, SperantaDbContext db, bool isNew, CancellationToken ct)
     {
         var v = new Validation();
         var title = v.Text("title", req.Title, 200, true, "Scrie titlul cărții.");

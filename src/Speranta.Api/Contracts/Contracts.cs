@@ -2,6 +2,9 @@ using Speranta.Domain;
 
 namespace Speranta.Api.Contracts;
 
+/// <summary>What answers at the API's root.</summary>
+public sealed record ServiceInfo(string Service, string Status, string Health);
+
 // ---- Public forms -------------------------------------------------------------
 //
 // Every form carries `Website`, a honeypot the web client renders hidden. A human

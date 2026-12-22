@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,7 @@ public static class AdminMailEndpoints
     public static RouteGroupBuilder MapAdminMail(this RouteGroupBuilder admin)
     {
         admin.MapGet("/mail-status", async (MailHealth health, CancellationToken ct) =>
-            Results.Ok(await health.GetAsync(ct)))
+            TypedResults.Ok(await health.GetAsync(ct)))
             .WithSummary("Is email getting out? Drives the warning banner shown on every admin page.");
 
         // "Verifică acum": sign in to the mailbox, then try everything waiting
@@ -33,7 +34,7 @@ public static class AdminMailEndpoints
                 await delivery.ProcessDueAsync(ct);
             }
 
-            return Results.Ok(await health.GetAsync(ct));
+            return TypedResults.Ok(await health.GetAsync(ct));
         })
             .WithSummary("Check the mailbox now and, if it works, send everything that is waiting.");
 
@@ -49,13 +50,13 @@ public static class AdminMailEndpoints
                 + $"<p style=\"color:#718096;font-size:13px\">Trimis la {clock.GetUtcNow():yyyy-MM-dd HH:mm} UTC</p></div>"), ct);
             await delivery.ProcessDueAsync(ct);
 
-            return Results.Ok(await health.GetAsync(ct));
+            return TypedResults.Ok(await health.GetAsync(ct));
         })
             .WithSummary("Send a test email to the notification address now.");
 
         // "Cum rezolv?": the admin pastes a new Gmail app password. It is stored
         // encrypted, used at once, checked, and everything waiting goes out.
-        admin.MapPut("/mail-settings", async (
+        admin.MapPut("/mail-settings", async Task<Results<Ok<MailHealthDto>, ValidationProblem>> (
             [FromBody] MailSettingsRequest req, SperantaDbContext db, MailCredentials credentials,
             IDataProtectionProvider protection, MailDelivery delivery, MailHealth health, TimeProvider clock,
             CancellationToken ct) =>
@@ -64,7 +65,7 @@ public static class AdminMailEndpoints
             var password = new string((req.AppPassword ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
             if (password.Length is < 8 or > 100)
             {
-                return Results.ValidationProblem(new Dictionary<string, string[]>
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
                 {
                     ["appPassword"] = ["Lipește parola de aplicație: 16 litere, așa cum o arată Google."],
                 });
@@ -83,7 +84,7 @@ public static class AdminMailEndpoints
                 await delivery.ProcessDueAsync(ct);
             }
 
-            return Results.Ok(await health.GetAsync(ct));
+            return TypedResults.Ok(await health.GetAsync(ct));
         })
             .WithSummary("Save a new Gmail app password (encrypted), check it, and send what is waiting.");
 

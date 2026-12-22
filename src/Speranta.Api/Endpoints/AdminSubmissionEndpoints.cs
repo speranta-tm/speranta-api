@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -51,7 +52,7 @@ public static class AdminSubmissionEndpoints
                 .Take(10)
                 .ToList();
 
-            return Results.Ok(new Dashboard(
+            return TypedResults.Ok(new Dashboard(
                 me?.DisplayName,
                 newOrders.Count, await db.BookOrders.CountAsync(o => o.CreatedAt >= monthStart, ct),
                 newSignups.Count, await db.KidsSignups.CountAsync(s => s.Status == SignupStatus.Enrolled, ct),
@@ -92,22 +93,22 @@ public static class AdminSubmissionEndpoints
             var pending = await mail.PendingAsync(SubmissionKind.BookOrder, [.. items.Select(i => i.Id)], ct);
             items = [.. items.Select(i => i with { EmailPending = pending.Contains(i.Id) })];
 
-            return Results.Ok(new SubmissionList<BookOrderRow, OrderStatus>(
+            return TypedResults.Ok(new SubmissionList<BookOrderRow, OrderStatus>(
                 items, total, number, size, WithZeros(counts), thisMonth));
         })
             .WithSummary("Book orders, newest first; filter by status, search name or phone.");
 
-        admin.MapGet("/book-orders/{id:int}", async (int id, SperantaDbContext db, CancellationToken ct) =>
-            await OrderDetail(db, id, ct) is { } d ? Results.Ok(d) : Results.NotFound());
+        admin.MapGet("/book-orders/{id:int}", async Task<Results<Ok<BookOrderDetail>, NotFound>> (int id, SperantaDbContext db, CancellationToken ct) =>
+            await OrderDetail(db, id, ct) is { } d ? TypedResults.Ok(d) : TypedResults.NotFound());
 
-        admin.MapPatch("/book-orders/{id:int}", async (
+        admin.MapPatch("/book-orders/{id:int}", async Task<Results<Ok<BookOrderDetail>, NotFound, ValidationProblem>> (
             int id, [FromBody] UpdateBookOrderRequest req, SperantaDbContext db, UserManager<AppUser> users,
             ClaimsPrincipal principal, TimeProvider clock, CancellationToken ct) =>
         {
             var order = await db.BookOrders.FirstOrDefaultAsync(o => o.Id == id, ct);
             if (order is null)
             {
-                return Results.NotFound();
+                return TypedResults.NotFound();
             }
 
             var v = new Validation();
@@ -148,7 +149,7 @@ public static class AdminSubmissionEndpoints
 
             order.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
-            return Results.Ok(await OrderDetail(db, id, ct));
+            return TypedResults.Ok((await OrderDetail(db, id, ct))!);
         })
             .WithSummary("Change an order's status, delivery method, address or internal note.");
 
@@ -187,22 +188,22 @@ public static class AdminSubmissionEndpoints
             var pending = await mail.PendingAsync(SubmissionKind.KidsSignup, [.. items.Select(i => i.Id)], ct);
             items = [.. items.Select(i => i with { EmailPending = pending.Contains(i.Id) })];
 
-            return Results.Ok(new SubmissionList<KidsSignupRow, SignupStatus>(
+            return TypedResults.Ok(new SubmissionList<KidsSignupRow, SignupStatus>(
                 items, total, number, size, WithZeros(counts), thisMonth));
         })
             .WithSummary("Kids' sign-ups, newest first.");
 
-        admin.MapGet("/kids-signups/{id:int}", async (int id, SperantaDbContext db, CancellationToken ct) =>
-            await SignupDetail(db, id, ct) is { } d ? Results.Ok(d) : Results.NotFound());
+        admin.MapGet("/kids-signups/{id:int}", async Task<Results<Ok<KidsSignupDetail>, NotFound>> (int id, SperantaDbContext db, CancellationToken ct) =>
+            await SignupDetail(db, id, ct) is { } d ? TypedResults.Ok(d) : TypedResults.NotFound());
 
-        admin.MapPatch("/kids-signups/{id:int}", async (
+        admin.MapPatch("/kids-signups/{id:int}", async Task<Results<Ok<KidsSignupDetail>, NotFound, ValidationProblem>> (
             int id, [FromBody] UpdateKidsSignupRequest req, SperantaDbContext db, UserManager<AppUser> users,
             ClaimsPrincipal principal, TimeProvider clock, CancellationToken ct) =>
         {
             var signup = await db.KidsSignups.FirstOrDefaultAsync(s => s.Id == id, ct);
             if (signup is null)
             {
-                return Results.NotFound();
+                return TypedResults.NotFound();
             }
 
             var v = new Validation();
@@ -226,7 +227,7 @@ public static class AdminSubmissionEndpoints
 
             signup.UpdatedAt = now;
             await db.SaveChangesAsync(ct);
-            return Results.Ok(await SignupDetail(db, id, ct));
+            return TypedResults.Ok((await SignupDetail(db, id, ct))!);
         });
 
         // ---- Contact messages ----------------------------------------------------
@@ -265,22 +266,22 @@ public static class AdminSubmissionEndpoints
             var pending = await mail.PendingAsync(SubmissionKind.ContactMessage, [.. items.Select(i => i.Id)], ct);
             items = [.. items.Select(i => i with { EmailPending = pending.Contains(i.Id) })];
 
-            return Results.Ok(new SubmissionList<ContactMessageRow, MessageStatus>(
+            return TypedResults.Ok(new SubmissionList<ContactMessageRow, MessageStatus>(
                 items, total, number, size, WithZeros(counts), thisMonth));
         })
             .WithSummary("Contact messages, newest first.");
 
-        admin.MapGet("/messages/{id:int}", async (int id, SperantaDbContext db, CancellationToken ct) =>
-            await MessageDetail(db, id, ct) is { } d ? Results.Ok(d) : Results.NotFound());
+        admin.MapGet("/messages/{id:int}", async Task<Results<Ok<ContactMessageDetail>, NotFound>> (int id, SperantaDbContext db, CancellationToken ct) =>
+            await MessageDetail(db, id, ct) is { } d ? TypedResults.Ok(d) : TypedResults.NotFound());
 
-        admin.MapPatch("/messages/{id:int}", async (
+        admin.MapPatch("/messages/{id:int}", async Task<Results<Ok<ContactMessageDetail>, NotFound>> (
             int id, [FromBody] UpdateContactMessageRequest req, SperantaDbContext db, UserManager<AppUser> users,
             ClaimsPrincipal principal, TimeProvider clock, CancellationToken ct) =>
         {
             var message = await db.ContactMessages.FirstOrDefaultAsync(m => m.Id == id, ct);
             if (message is null)
             {
-                return Results.NotFound();
+                return TypedResults.NotFound();
             }
 
             if (req.Status != message.Status)
@@ -293,7 +294,7 @@ public static class AdminSubmissionEndpoints
                 await db.SaveChangesAsync(ct);
             }
 
-            return Results.Ok(await MessageDetail(db, id, ct));
+            return TypedResults.Ok((await MessageDetail(db, id, ct))!);
         });
 
         return admin;

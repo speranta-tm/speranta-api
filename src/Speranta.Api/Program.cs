@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
+using Speranta.Api.Contracts;
 using Speranta.Api.Email;
 using Speranta.Api.Endpoints;
 using Speranta.Api.Setup;
@@ -15,7 +16,7 @@ var builder = WebApplication.CreateBuilder(AdminCommand.Matches(args) ? [] : arg
 builder.Services.AddSperantaPersistence(builder.Configuration);
 builder.Services.AddSperantaDataProtection(builder.Configuration);
 builder.Services.AddSperantaIdentity();
-builder.Services.AddOpenApi();
+builder.Services.AddSperantaOpenApi();
 builder.Services.AddHealthChecks().AddDbContextCheck<SperantaDbContext>();
 
 // Enums travel as names ("Confirmed"), both ways. Numbers are still accepted.
@@ -73,10 +74,8 @@ if (AdminCommand.Matches(args))
     return;
 }
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
+// The contract with the site (openapi/v1.json) and its docs page; not on prod (Setup/OpenApiSetup.cs).
+app.MapSperantaOpenApi();
 
 // Before the rate limiter, so per-IP partitions see the real client address.
 app.UseForwardedHeaders();
@@ -130,13 +129,8 @@ admin.MapAdminPush();
 admin.MapAdminExports();
 admin.MapAdminBookEditor();
 
-app.MapGet("/", () => Results.Ok(new
-{
-    service = "speranta-api",
-    status = "ok",
-    docs = "/openapi/v1.json",
-    health = "/health",
-}))
+app.MapGet("/", () => TypedResults.Ok(new ServiceInfo("speranta-api", "ok", "/health")))
+    .WithSummary("What answers here, and where its health check is.")
     .AllowAnonymous()
     .DisableRateLimiting();
 

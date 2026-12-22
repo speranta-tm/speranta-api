@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.HttpResults;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -58,18 +59,18 @@ public static class AdminPeopleEndpoints
     /// <summary>The signed-in admin's own profile.</summary>
     public static RouteGroupBuilder MapAccount(this RouteGroupBuilder admin)
     {
-        admin.MapGet("/me", async (UserManager<AppUser> users, ClaimsPrincipal principal) =>
+        admin.MapGet("/me", async Task<Results<Ok<AccountInfo>, NotFound>> (UserManager<AppUser> users, ClaimsPrincipal principal) =>
             await users.GetUserAsync(principal) is { } u
-                ? Results.Ok(new AccountInfo(u.Id, u.Email!, u.DisplayName))
-                : Results.NotFound());
+                ? TypedResults.Ok(new AccountInfo(u.Id, u.Email!, u.DisplayName))
+                : TypedResults.NotFound());
 
-        admin.MapPatch("/me", async (
+        admin.MapPatch("/me", async Task<Results<Ok<AccountInfo>, NotFound, ValidationProblem>> (
             [FromBody] UpdateAccountRequest req, UserManager<AppUser> users, ClaimsPrincipal principal) =>
         {
             var user = await users.GetUserAsync(principal);
             if (user is null)
             {
-                return Results.NotFound();
+                return TypedResults.NotFound();
             }
 
             var v = new Validation();
@@ -80,7 +81,7 @@ public static class AdminPeopleEndpoints
             }
 
             await users.UpdateAsync(user);
-            return Results.Ok(new AccountInfo(user.Id, user.Email!, user.DisplayName));
+            return TypedResults.Ok(new AccountInfo(user.Id, user.Email!, user.DisplayName));
         });
 
         return admin;
@@ -90,9 +91,9 @@ public static class AdminPeopleEndpoints
     {
         admin.MapGet("/admins", async (
             SperantaDbContext db, UserManager<AppUser> users, ClaimsPrincipal principal, TimeProvider clock,
-            CancellationToken ct) => Results.Ok(await List(db, users, principal.Id(), clock, ct)));
+            CancellationToken ct) => TypedResults.Ok(await List(db, users, principal.Id(), clock, ct)));
 
-        admin.MapPost("/admins/invites", async (
+        admin.MapPost("/admins/invites", async Task<Results<Ok<AdminsDto>, ValidationProblem>> (
             [FromBody] CreateInviteRequest req, AdminInvites invites, SperantaDbContext db,
             UserManager<AppUser> users, ClaimsPrincipal principal, TimeProvider clock, CancellationToken ct) =>
         {
@@ -120,27 +121,27 @@ public static class AdminPeopleEndpoints
                 .ExecuteUpdateAsync(i => i.SetProperty(x => x.ExpiresAt, now), ct);
 
             await invites.CreateAsync(address, displayName, await users.GetUserAsync(principal), ct);
-            return Results.Ok(await List(db, users, principal.Id(), clock, ct));
+            return TypedResults.Ok(await List(db, users, principal.Id(), clock, ct));
         })
             .RequireRateLimiting(RateLimitSetup.AuthPolicy)
             .WithSummary("Invite someone by email. The link is valid 7 days.");
 
-        admin.MapDelete("/admins/invites/{id:int}", async (
+        admin.MapDelete("/admins/invites/{id:int}", async Task<Results<NoContent, NotFound>> (
             int id, SperantaDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
             var now = clock.GetUtcNow();
             var revoked = await db.AdminInvites.Where(i => i.Id == id && i.AcceptedAt == null)
                 .ExecuteUpdateAsync(i => i.SetProperty(x => x.ExpiresAt, now), ct);
-            return revoked == 0 ? Results.NotFound() : Results.NoContent();
+            return revoked == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
         })
             .WithSummary("Withdraw an invitation that has not been accepted.");
 
-        admin.MapDelete("/admins/{id:guid}", async (
+        admin.MapDelete("/admins/{id:guid}", async Task<Results<NoContent, NotFound, ValidationProblem>> (
             Guid id, UserManager<AppUser> users, ClaimsPrincipal principal) =>
         {
             if (id == principal.Id())
             {
-                return Results.ValidationProblem(new Dictionary<string, string[]>
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]>
                 {
                     ["id"] = ["Nu vă puteți scoate singur din administratori."],
                 });
@@ -149,14 +150,14 @@ public static class AdminPeopleEndpoints
             var user = await users.FindByIdAsync(id.ToString());
             if (user is null || !await users.IsInRoleAsync(user, AppRoles.Admin))
             {
-                return Results.NotFound();
+                return TypedResults.NotFound();
             }
 
             // Removing the role is not enough on its own: the bearer token they
             // already hold carries it. Deleting the account ends that token at its
             // next refresh, and nobody here has a non-admin account to keep.
             await users.DeleteAsync(user);
-            return Results.NoContent();
+            return TypedResults.NoContent();
         })
             .WithSummary("Remove an administrator (not yourself).");
 
@@ -168,31 +169,31 @@ public static class AdminPeopleEndpoints
     {
         var group = app.MapGroup("/invites").RequireRateLimiting(RateLimitSetup.AuthPolicy);
 
-        group.MapGet("/{token}", async (
+        group.MapGet("/{token}", async Task<Results<Ok<InviteInfo>, NotFound>> (
             string token, AdminInvites invites, SperantaDbContext db, CancellationToken ct) =>
         {
             var invite = await invites.FindOpenAsync(token, ct);
             if (invite is null)
             {
-                return Results.NotFound();
+                return TypedResults.NotFound();
             }
 
             var by = invite.InvitedByUserId is { } uid
                 ? await db.Users.Where(u => u.Id == uid).Select(u => u.DisplayName ?? u.Email).FirstOrDefaultAsync(ct)
                 : null;
 
-            return Results.Ok(new InviteInfo(invite.Email, invite.DisplayName, by));
+            return TypedResults.Ok(new InviteInfo(invite.Email, invite.DisplayName, by));
         })
             .WithSummary("Who the invitation is for. 404 when it is unknown, used or expired.");
 
-        group.MapPost("/{token}/accept", async (
+        group.MapPost("/{token}/accept", async Task<Results<Ok<AccountInfo>, NotFound, ValidationProblem>> (
             string token, [FromBody] AcceptInviteRequest req, AdminInvites invites, SperantaDbContext db,
             UserManager<AppUser> users, TimeProvider clock, CancellationToken ct) =>
         {
             var invite = await invites.FindOpenAsync(token, ct);
             if (invite is null)
             {
-                return Results.NotFound();
+                return TypedResults.NotFound();
             }
 
             var v = new Validation();
@@ -211,13 +212,13 @@ public static class AdminPeopleEndpoints
             var (user, errors) = await AdminAccounts.MakeAdminAsync(users, invite.Email, name, req.Password!, now);
             if (errors.Count > 0)
             {
-                return Results.ValidationProblem(new Dictionary<string, string[]> { ["password"] = [.. errors] });
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["password"] = [.. errors] });
             }
 
             invite.AcceptedAt = now;
             await db.SaveChangesAsync(ct);
 
-            return Results.Ok(new AccountInfo(user.Id, user.Email!, user.DisplayName));
+            return TypedResults.Ok(new AccountInfo(user.Id, user.Email!, user.DisplayName));
         })
             .WithSummary("Accept an invitation: creates the admin account. Sign in with /auth/login afterwards.");
 
