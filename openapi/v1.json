@@ -2647,8 +2647,7 @@
           "From30To40",
           "From40To50",
           "From50To70",
-          "Over70",
-          null
+          "Over70"
         ]
       },
       "AnnouncementDetail": {
@@ -3352,8 +3351,7 @@
       "DeliveryMethod": {
         "enum": [
           "Delivery",
-          "Pickup",
-          null
+          "Pickup"
         ]
       },
       "FileDto": {
@@ -3549,8 +3547,7 @@
       "KidsAgeGroup": {
         "enum": [
           "UnderSeven",
-          "SevenToFourteen",
-          null
+          "SevenToFourteen"
         ]
       },
       "KidsGroupDto": {
