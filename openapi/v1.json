@@ -2203,6 +2203,10 @@
   "components": {
     "schemas": {
       "AcceptInviteRequest": {
+        "required": [
+          "password",
+          "displayName"
+        ],
         "type": "object",
         "properties": {
           "password": {
@@ -2249,7 +2253,8 @@
       "AccountInfo": {
         "required": [
           "id",
-          "email"
+          "email",
+          "displayName"
         ],
         "type": "object",
         "properties": {
@@ -2290,7 +2295,10 @@
           "slug",
           "title",
           "bodyHtml",
+          "coverFileId",
+          "coverUrl",
           "status",
+          "publishAt",
           "showOnHome",
           "createdAt",
           "updatedAt"
@@ -2352,7 +2360,9 @@
           "slug",
           "title",
           "status",
+          "publishAt",
           "isLive",
+          "coverUrl",
           "updatedAt"
         ],
         "type": "object",
@@ -2399,7 +2409,8 @@
           "title",
           "isAvailable",
           "sortOrder",
-          "newThisMonth"
+          "newThisMonth",
+          "coverUrl"
         ],
         "type": "object",
         "properties": {
@@ -2437,12 +2448,18 @@
           "id",
           "slug",
           "title",
+          "heading",
           "blurb",
           "lead",
           "paragraphs",
           "benefits",
+          "closing",
           "formEyebrow",
           "formTitle",
+          "coverFileId",
+          "coverUrl",
+          "bannerFileId",
+          "bannerUrl",
           "isAvailable",
           "asksAgeGroup",
           "asksBibleAtHome",
@@ -2600,6 +2617,7 @@
         "required": [
           "id",
           "email",
+          "displayName",
           "isYou"
         ],
         "type": "object",
@@ -2638,6 +2656,7 @@
           "slug",
           "title",
           "bodyHtml",
+          "coverUrl",
           "publishedAt"
         ],
         "type": "object",
@@ -2674,6 +2693,7 @@
           "slug",
           "title",
           "excerpt",
+          "coverUrl",
           "publishedAt"
         ],
         "type": "object",
@@ -2708,7 +2728,8 @@
           "asksBibleAtHome",
           "allowsPickup",
           "isForChildren",
-          "blurb"
+          "blurb",
+          "coverUrl"
         ],
         "type": "object",
         "properties": {
@@ -2754,9 +2775,13 @@
           "bookSlug",
           "bookTitle",
           "deliveryMethod",
+          "address",
+          "ageGroup",
+          "hasBibleAtHome",
           "status",
-          "emailPending",
-          "history"
+          "internalNote",
+          "history",
+          "emailPending"
         ],
         "type": "object",
         "properties": {
@@ -2832,8 +2857,16 @@
       },
       "BookOrderRequest": {
         "required": [
+          "bookSlug",
+          "fullName",
+          "phone",
+          "deliveryMethod",
+          "address",
+          "ageGroup",
+          "hasBibleAtHome",
           "acceptsDeliveryArea",
-          "acceptsDataUse"
+          "acceptsDataUse",
+          "website"
         ],
         "type": "object",
         "properties": {
@@ -2910,8 +2943,9 @@
           "bookSlug",
           "bookTitle",
           "deliveryMethod",
-          "emailPending",
-          "status"
+          "address",
+          "status",
+          "emailPending"
         ],
         "type": "object",
         "properties": {
@@ -2962,8 +2996,11 @@
           "lead",
           "paragraphs",
           "benefits",
+          "closing",
           "formEyebrow",
           "formTitle",
+          "coverUrl",
+          "bannerUrl",
           "isAvailable",
           "asksAgeGroup",
           "asksBibleAtHome",
@@ -3044,11 +3081,14 @@
         "required": [
           "id",
           "createdAt",
+          "firstName",
+          "lastName",
           "email",
-          "emailPending",
+          "subject",
           "body",
           "status",
-          "history"
+          "history",
+          "emailPending"
         ],
         "type": "object",
         "properties": {
@@ -3101,7 +3141,13 @@
       },
       "ContactMessageRequest": {
         "required": [
-          "acceptsDataUse"
+          "firstName",
+          "lastName",
+          "email",
+          "subject",
+          "message",
+          "acceptsDataUse",
+          "website"
         ],
         "type": "object",
         "properties": {
@@ -3152,9 +3198,10 @@
           "createdAt",
           "name",
           "email",
-          "emailPending",
+          "subject",
           "preview",
-          "status"
+          "status",
+          "emailPending"
         ],
         "type": "object",
         "properties": {
@@ -3191,6 +3238,10 @@
         }
       },
       "CreateInviteRequest": {
+        "required": [
+          "email",
+          "displayName"
+        ],
         "type": "object",
         "properties": {
           "email": {
@@ -3209,6 +3260,7 @@
       },
       "Dashboard": {
         "required": [
+          "displayName",
           "newOrders",
           "ordersThisMonth",
           "newSignups",
@@ -3371,6 +3423,11 @@
       },
       "HttpValidationProblemDetails": {
         "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
           "errors"
         ],
         "type": "object",
@@ -3422,6 +3479,11 @@
         "format": "binary"
       },
       "InfoRequest": {
+        "required": [
+          "newEmail",
+          "newPassword",
+          "oldPassword"
+        ],
         "type": "object",
         "properties": {
           "newEmail": {
@@ -3461,7 +3523,9 @@
       },
       "InviteInfo": {
         "required": [
-          "email"
+          "email",
+          "displayName",
+          "invitedBy"
         ],
         "type": "object",
         "properties": {
@@ -3481,6 +3545,13 @@
             ]
           }
         }
+      },
+      "KidsAgeGroup": {
+        "enum": [
+          "UnderSeven",
+          "SevenToFourteen",
+          null
+        ]
       },
       "KidsGroupDto": {
         "required": [
@@ -3510,10 +3581,16 @@
           "updatedAt",
           "parentName",
           "phone",
+          "email",
+          "childFirstName",
+          "childAge",
+          "group",
           "participatedBefore",
+          "message",
           "status",
-          "emailPending",
-          "history"
+          "internalNote",
+          "history",
+          "emailPending"
         ],
         "type": "object",
         "properties": {
@@ -3555,9 +3632,13 @@
             "format": "int32"
           },
           "group": {
-            "type": [
-              "null",
-              "string"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KidsAgeGroup"
+              }
             ]
           },
           "participatedBefore": {
@@ -3592,7 +3673,15 @@
       },
       "KidsSignupRequest": {
         "required": [
-          "acceptsDataUse"
+          "parentName",
+          "phone",
+          "email",
+          "childFirstName",
+          "childAge",
+          "participatedBefore",
+          "message",
+          "acceptsDataUse",
+          "website"
         ],
         "type": "object",
         "properties": {
@@ -3656,9 +3745,14 @@
           "createdAt",
           "parentName",
           "phone",
+          "email",
+          "childFirstName",
+          "childAge",
+          "group",
           "participatedBefore",
-          "emailPending",
-          "status"
+          "message",
+          "status",
+          "emailPending"
         ],
         "type": "object",
         "properties": {
@@ -3696,9 +3790,13 @@
             "format": "int32"
           },
           "group": {
-            "type": [
-              "null",
-              "string"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KidsAgeGroup"
+              }
             ]
           },
           "participatedBefore": {
@@ -3722,7 +3820,9 @@
       "LoginRequest": {
         "required": [
           "email",
-          "password"
+          "password",
+          "twoFactorCode",
+          "twoFactorRecoveryCode"
         ],
         "type": "object",
         "properties": {
@@ -3750,6 +3850,10 @@
         "required": [
           "state",
           "pending",
+          "failingSince",
+          "lastSuccessAt",
+          "lastCheckAt",
+          "lastError",
           "notifyTo"
         ],
         "type": "object",
@@ -3794,6 +3898,9 @@
         }
       },
       "MailSettingsRequest": {
+        "required": [
+          "appPassword"
+        ],
         "type": "object",
         "properties": {
           "appPassword": {
@@ -3859,6 +3966,7 @@
         "required": [
           "id",
           "email",
+          "displayName",
           "createdAt",
           "expiresAt"
         ],
@@ -3914,6 +4022,10 @@
         }
       },
       "PushSubscribeRequest": {
+        "required": [
+          "endpoint",
+          "keys"
+        ],
         "type": "object",
         "properties": {
           "endpoint": {
@@ -4007,7 +4119,11 @@
       },
       "SaveAnnouncementRequest": {
         "required": [
+          "title",
+          "bodyHtml",
+          "coverFileId",
           "status",
+          "publishAt",
           "showOnHome"
         ],
         "type": "object",
@@ -4048,6 +4164,17 @@
       },
       "SaveBookRequest": {
         "required": [
+          "title",
+          "heading",
+          "blurb",
+          "lead",
+          "paragraphs",
+          "benefits",
+          "closing",
+          "formEyebrow",
+          "formTitle",
+          "coverFileId",
+          "bannerFileId",
           "isAvailable",
           "asksAgeGroup",
           "asksBibleAtHome",
@@ -4225,6 +4352,7 @@
           "services",
           "kidsGroups",
           "kidsPhone",
+          "flyer",
           "books"
         ],
         "type": "object",
@@ -4409,6 +4537,8 @@
       },
       "TwoFactorRequest": {
         "required": [
+          "enable",
+          "twoFactorCode",
           "resetSharedKey",
           "resetRecoveryCodes",
           "forgetMachine"
@@ -4443,7 +4573,8 @@
           "sharedKey",
           "recoveryCodesLeft",
           "isTwoFactorEnabled",
-          "isMachineRemembered"
+          "isMachineRemembered",
+          "recoveryCodes"
         ],
         "type": "object",
         "properties": {
@@ -4472,6 +4603,9 @@
         }
       },
       "UpdateAccountRequest": {
+        "required": [
+          "displayName"
+        ],
         "type": "object",
         "properties": {
           "displayName": {
@@ -4483,6 +4617,12 @@
         }
       },
       "UpdateBookOrderRequest": {
+        "required": [
+          "status",
+          "deliveryMethod",
+          "address",
+          "internalNote"
+        ],
         "type": "object",
         "properties": {
           "status": {
@@ -4542,6 +4682,10 @@
         }
       },
       "UpdateKidsSignupRequest": {
+        "required": [
+          "status",
+          "internalNote"
+        ],
         "type": "object",
         "properties": {
           "status": {
