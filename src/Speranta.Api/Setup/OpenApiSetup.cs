@@ -81,7 +81,7 @@ public static class OpenApiSetup
             || app.Configuration.GetValue<bool>("OpenApi:Public"))
         {
             app.MapOpenApi();
-            app.MapScalarApiReference("/docs", o => o.WithTitle("Speranța API"));
+            app.MapScalarApiReference("/docs", o => o.WithTitle("Speranța API").ForceDarkMode().HideDarkModeToggle());
         }
         return app;
     }
