@@ -141,6 +141,8 @@ every endpoint, parameter and response the site and the admin rely on.
 - **Every endpoint says what it returns.** Use `TypedResults`, with `Results<Ok<T>, NotFound, …>` as
   the lambda's return type when there is more than one outcome, never an untyped `Results.Ok(...)`;
   a file or a redirect adds `.Produces(...)`. A test refuses an endpoint that declares nothing.
+- Every endpoint has a `.WithSummary("…")` and its area's tag (set on its group in `Program.cs`):
+  `/docs` groups by the tags and shows the summaries.
 - Non-nullable properties are `required` in the schema and nullable ones optional and `null`-able;
   numbers are documented as numbers (`Setup/OpenApiSetup.cs`).
 

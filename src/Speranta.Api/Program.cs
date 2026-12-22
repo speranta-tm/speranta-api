@@ -100,7 +100,9 @@ app.Use((context, next) =>
     return next(context);
 });
 
-var auth = app.MapGroup("/auth").RequireRateLimiting(RateLimitSetup.AuthPolicy);
+// Tags group the endpoints on /docs by area. An empty-prefix group carries a tag without
+// changing a route.
+var auth = app.MapGroup("/auth").RequireRateLimiting(RateLimitSetup.AuthPolicy).WithTags("Auth");
 auth.MapIdentityApi<AppUser>().Add(endpoint =>
 {
     // Identity's email-confirmation link: unused here (admins are created confirmed) and the one
@@ -111,10 +113,11 @@ auth.MapIdentityApi<AppUser>().Add(endpoint =>
     }
 });
 
-app.MapPublicContent();
-app.MapBookPages();
-app.MapForms();
-app.MapInviteAcceptance();
+var site = app.MapGroup("").WithTags("Site");
+site.MapPublicContent();
+site.MapBookPages();
+app.MapGroup("").WithTags("Forms").MapForms();
+app.MapGroup("").WithTags("Invitations").MapInviteAcceptance();
 
 var admin = app.MapGroup("/admin").RequireAuthorization(IdentitySetup.AdminPolicy);
 
@@ -128,16 +131,17 @@ admin.AddEndpointFilter(async (context, next) =>
         : await next(context);
 });
 
-admin.MapAccount();
-admin.MapAdminSubmissions();
-admin.MapAdminContent();
-admin.MapAdmins();
-admin.MapAdminMail();
-admin.MapAdminPush();
-admin.MapAdminExports();
-admin.MapAdminBookEditor();
+admin.MapGroup("").WithTags("Admin: account").MapAccount();
+admin.MapGroup("").WithTags("Admin: submissions").MapAdminSubmissions();
+admin.MapGroup("").WithTags("Admin: content").MapAdminContent();
+admin.MapGroup("").WithTags("Admin: administrators").MapAdmins();
+admin.MapGroup("").WithTags("Admin: email").MapAdminMail();
+admin.MapGroup("").WithTags("Admin: alerts").MapAdminPush();
+admin.MapGroup("").WithTags("Admin: exports").MapAdminExports();
+admin.MapGroup("").WithTags("Admin: books").MapAdminBookEditor();
 
 app.MapGet("/", () => TypedResults.Ok(new ServiceInfo("speranta-api", "ok", "/health")))
+    .WithTags("Service")
     .WithSummary("What answers here, and where its health check is.")
     .AllowAnonymous()
     .DisableRateLimiting();
